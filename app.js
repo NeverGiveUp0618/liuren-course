@@ -625,8 +625,25 @@ var TITLES = { home: '六壬神课', courses: '课程', course: '大六壬通解
                jinsuo: '金锁玉匙', practice: '做题练习', drill: '练习' };
 var ROOTS = { home: 1, courses: 1, qlist: 1, caselist: 1, ref: 1 };
 var pendingFind = null;
+var scrollPos = {};
+function getScrollTop() {
+  return window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || (document.body && document.body.scrollTop) || 0;
+}
+function scrScrollKey(scr) {
+  return (scr === 'home' || scr === 'courses' || scr === 'qlist' || scr === 'caselist' || scr === 'ref' || scr === 'mflist' || scr === 'tjlist' || scr === 'gelist' || scr === 'bflist' || scr === 'xflist' || scr === 'jinsuo' || scr === 'search' || scr === 'extra' || scr === 'xarch') ? scr : '';
+}
+function applyScroll(y) {
+  try { window.scrollTo(0, y || 0); } catch (e) {}
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(function () { try { window.scrollTo(0, y || 0); } catch (e) {} });
+  }
+}
 
-function _apply(scr, id) {
+function _apply(scr, id, isBack) {
+  var prevKey = scrScrollKey(cur.scr);
+  if (prevKey && (cur.scr !== scr || cur.id !== id)) {
+    scrollPos[prevKey] = getScrollTop();
+  }
   if (scr !== 'lesson' && scr !== 'basiclesson') stopLessonReadDelay();
   cur = { scr: scr, id: id };
   $$('.screen').forEach(function (el) { el.classList.remove('active'); });
@@ -639,7 +656,11 @@ function _apply(scr, id) {
   $('#ttl').textContent = TITLES[scr] || '六壬神课';
   RENDER[scr] && RENDER[scr](id);
   if (scr !== 'search') save(K.last, { scr: scr, id: id });
-  if (scr !== 'lesson' && scr !== 'basiclesson') window.scrollTo(0, 0);
+  if (scr !== 'lesson' && scr !== 'basiclesson') {
+    var nextKey = scrScrollKey(scr);
+    if (isBack && nextKey && scrollPos[nextKey] != null) applyScroll(scrollPos[nextKey]);
+    else window.scrollTo(0, 0);
+  }
 }
 /* 笔记位置钩子（易术堂共用 notes.js 用）：存笔记时记下「现在在哪一节」，笔记本里点「回到出处」就能回来。
  * loc 只放 {scr,id}（站内路由两件套），不放别的，免得以后路由改了存档失效。 */
@@ -652,7 +673,12 @@ function show(scr, id, find) {
   if (scr === cur.scr && id === cur.id) { if (find) _apply(scr, id); return; }
   for (var k = 0; k <= pos && k < stack.length; k++) {
     if (stack[k].scr === scr && stack[k].id === id) {
-      if (k < pos) { history.go(k - pos); return; }
+      if (k < pos) {
+        var prevKey = scrScrollKey(cur.scr);
+        if (prevKey) scrollPos[prevKey] = getScrollTop();
+        history.go(k - pos);
+        return;
+      }
       break;
     }
   }
@@ -660,7 +686,7 @@ function show(scr, id, find) {
   stack.push({ scr: scr, id: id });
   pos = stack.length - 1;
   history.pushState({ i: pos }, '', '');
-  _apply(scr, id);
+  _apply(scr, id, false);
 }
 window.addEventListener('popstate', function (e) {
   var i = (e.state && typeof e.state.i === 'number') ? e.state.i : 0;
@@ -668,8 +694,9 @@ window.addEventListener('popstate', function (e) {
   if (i < 0) i = 0;
   pos = i;
   var t = stack[i] || { scr: 'home', id: null };
-  _apply(t.scr, t.id);
+  _apply(t.scr, t.id, true);
 });
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
 
 /* ── 起盘台引擎（第2、3课的两个动作） ───────────────────── */
 var Z = '子丑寅卯辰巳午未申酉戌亥'.split('');
