@@ -902,6 +902,15 @@ details.fold>:not(summary){margin-left:12px;margin-right:12px}
 .pq-stage{border-left:4px solid var(--gold)}.pq-stage.done{border-left-color:var(--blue)}.pq-stage.done .pq-n{color:var(--blue);font-weight:700}
 
 
-/* 折叠屏与大屏明显放大适配（外屏 1.12x，折叠屏展开内屏 1.22x，保持原布局结构不变） */
-body{zoom:1.12}
-@media(min-width:600px){body{zoom:1.22}}
+/* 折叠屏与大屏温和放大适配（约 +10%–14%，保持原布局结构不变） */
+body{font-size:17.5px;line-height:1.85}
+.top h1{font-size:18.5px}
+.back{font-size:15.5px}
+.hero-t{font-size:33px}
+.hero-s{font-size:15px}
+p,li,.card p,.sec p,.q-stem,.opt{font-size:16.5px;line-height:1.85}
+@media(min-width:600px){
+  body{font-size:18.5px}
+  main{padding:18px 24px calc(var(--tabh) + 30px)}
+  p,li,.card p,.sec p,.q-stem,.opt{font-size:17.5px}
+}
