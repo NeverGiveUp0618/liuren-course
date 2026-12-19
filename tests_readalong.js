@@ -84,6 +84,7 @@ const source=window.DATA_BASIC_COURSE.find(l=>l.id==='B01'),original=new JSDOM(s
 const originalNodes=[original,...original.querySelectorAll('*')];
 const manifest=window.DATA_LESSON_AUDIO['basiclesson:B01'],cues=window.DATA_NARRATION_CUES['basiclesson:B01@'+manifest.revision].cues;
 assert(!doc.querySelector('.narration-return').disabled,'cue loader ready');
+assert(!doc.querySelector('.narration-mini'),'no floating controller in basic course');
 let toggle=doc.querySelector('.narration-follow-toggle');assert(toggle.checked);
 let cue=cues.find(c=>c.s>150&&originalNodes[c.r[0][0]].closest('h2')===null);
 audio.currentTime=cue.s+.05;audio.dispatchEvent(new window.Event('seeked'));
@@ -102,7 +103,7 @@ const range=[...h][0];assert(range.toString().trim(),'range contains original te
 assert(!doc.querySelector('.narration-current-block'),'no fallback block class in Range browsers');
 const links=doc.querySelectorAll('#basicLessonBody a').length;
 audio.playbackRate=1.5;audio.currentTime=cues[55].s+.1;audio.dispatchEvent(new window.Event('timeupdate'));assert.equal(doc.querySelectorAll('#basicLessonBody a').length,links,'links preserved');
-window.show('lesson','L01');assert.equal(registry.size,0,'navigation clears ranges');await new Promise(r=>setTimeout(r,30));assert.equal(doc.querySelectorAll('.narration-mini').length,1,'old floating controller removed');
+window.show('lesson','L01');assert.equal(registry.size,0,'navigation clears ranges');await new Promise(r=>setTimeout(r,30));assert.equal(doc.querySelectorAll('.narration-mini').length,0,'no floating controller in main course');
 let nextAudio=doc.querySelector('#lessonBody audio');assert(nextAudio,'second course works');nextAudio.currentTime=50;nextAudio.dispatchEvent(new window.Event('seeked'));assert(registry.size,'second course alignment loaded');
 window._apply('home',null);await new Promise(r=>setTimeout(r,5));assert.equal(registry.size,0);assert(!doc.querySelector('.narration-mini'));assert.equal(window.activeNarrationFollow,null);
 // Leave before a cue request completes: it must never attach stale highlights or controls.

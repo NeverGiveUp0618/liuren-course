@@ -2739,16 +2739,11 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
   if (activeNarrationFollow) activeNarrationFollow.destroy();
   var destroyed = false, data = null, cueIndex = -1, highlighted = [], activeRange = null, listeners = [], rangesCache = new WeakMap();
   var following = load('liuren_narration_follow', true) !== false, script, timer, finished = false;
-  var status = box.querySelector('[role="status"]');
   var controls = document.createElement('div'); controls.className = 'narration-follow-tools';
   controls.innerHTML = '<label><input type="checkbox" class="narration-follow-toggle"> 跟随正文</label><button type="button" class="btn narration-return">回到朗读处</button><span class="narration-follow-status" role="status" aria-live="polite">正在加载文字定位…</span>';
   box.appendChild(controls);
   var toggle = controls.querySelector('input'), back = controls.querySelector('button'), note = controls.querySelector('[role=status]');
   toggle.checked = following; toggle.disabled = true; back.disabled = true;
-  var mini = document.createElement('aside'); mini.className = 'narration-mini'; mini.hidden = true; mini.setAttribute('aria-label', '朗读快捷控制');
-  mini.innerHTML = '<button type="button" class="btn narration-mini-play">暂停</button><button type="button" class="btn narration-mini-return">回到朗读处</button>';
-  document.body.appendChild(mini);
-  var miniPlay = mini.querySelector('.narration-mini-play');
   function listen(el, type, fn, options) { el.addEventListener(type, fn, options); listeners.push(function () { el.removeEventListener(type, fn, options); }); }
   function clear() {
     if (window.CSS && CSS.highlights) CSS.highlights.delete('narration-current');
@@ -2801,12 +2796,6 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
       window.scrollTo({top:Math.max(0, getScrollTop() + rect.top - height * .36), behavior:reduced ? 'auto' : 'smooth'});
     }
   }
-  function miniState() {
-    if (destroyed) return;
-    var r = box.getBoundingClientRect();
-    mini.hidden = !data || audio.ended || (audio.paused && cueIndex < 0) || (r.bottom > 70 && r.top < window.innerHeight - 80);
-    miniPlay.textContent = audio.paused ? '继续' : '暂停';
-  }
   function sync(force) {
     if (destroyed || !current() || !data) return;
     var t = audio.currentTime, cues = data.cues, lo = 0, hi = cues.length;
@@ -2814,7 +2803,6 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
     var next = lo - 1;
     if (audio.ended || (next >= 0 && t >= cues[next].e)) next = -1;
     if (next !== cueIndex || force) { cueIndex = next; render(next < 0 ? null : cues[next]); if (!audio.paused || force) scrollToCue(!!force); }
-    miniState();
   }
   function updateNote() { note.textContent = following ? '正文会随朗读自动定位。' : '已暂停跟随，可自由翻看正文。'; toggle.checked = following; }
   function resume() { following = true; updateNote(); sync(true); }
@@ -2824,11 +2812,9 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
     following = false; updateNote();
   }
   toggle.onchange = function () { following = toggle.checked; save('liuren_narration_follow', following); updateNote(); if (following) sync(true); };
-  back.onclick = resume; mini.querySelector('.narration-mini-return').onclick = resume;
-  miniPlay.onclick = function () { if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function () { status.textContent = '请在播放器中点击播放。'; }); } else audio.pause(); };
+  back.onclick = resume;
   ['timeupdate','seeking','seeked','loadedmetadata','play','pause','ended'].forEach(function (type) { listen(audio, type, function () { sync(type === 'play' || type === 'seeked'); }); });
   listen(window, 'wheel', manual, {passive:true}); listen(window, 'touchmove', manual, {passive:true}); listen(window, 'keydown', manual);
-  listen(window, 'scroll', miniState, {passive:true}); listen(window, 'resize', miniState);
   function finish(error) {
     if (finished) return; finished = true;
     clearTimeout(timer); if (script) { script.remove(); script = null; }
@@ -2844,7 +2830,7 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
   timer = setTimeout(function () { finish(true); }, 12000); document.head.appendChild(script);
   var controller = {destroy:function () {
     if (destroyed) return; destroyed = true; clearTimeout(timer); if (script) script.remove();
-    listeners.forEach(function (off) { off(); }); clear(); mini.remove();
+    listeners.forEach(function (off) { off(); }); clear();
     if (activeNarrationFollow === controller) activeNarrationFollow = null;
   }};
   activeNarrationFollow = controller; return controller;
