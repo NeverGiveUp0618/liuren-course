@@ -640,6 +640,7 @@ function applyScroll(y) {
 }
 
 function _apply(scr, id, isBack) {
+  stopLessonNarration();
   var prevKey = scrScrollKey(cur.scr);
   if (prevKey && (cur.scr !== scr || cur.id !== id)) {
     scrollPos[prevKey] = getScrollTop();
@@ -1592,6 +1593,7 @@ function paintBasicLesson(id) {
   if (!l) { body.innerHTML = '<p class="muted">这一课还没写。</p>'; return; }
   $('#ttl').textContent = '初中级第' + l.num + '课';
   body.innerHTML = l.html;
+  addLessonNarration(body, 'basiclesson', id);
   addBasicOverview(body, l);
   startLessonReadDelay('basiclesson', id, K.basicread);
   addLessonBtn(body, K.basicread, id);
@@ -1648,6 +1650,7 @@ function paintLesson(id) {
   if (!l) { body.innerHTML = '<p class="muted">这一课还没写。</p>'; return; }
   $('#ttl').textContent = '第' + l.num + '课';
   body.innerHTML = l.html;
+  addLessonNarration(body, 'lesson', id);
   startLessonReadDelay('lesson', id, K.read);
   addLessonBtn(body, K.read, id);
   bindDoc(body);
@@ -1667,6 +1670,98 @@ function paintLesson(id) {
     window.scrollTo(0, (load(K.read, {})[id] || 0) >= 95 ? 0 : ps);
   }
 }
+
+/* 两套课程共用朗读播放器。音频清单由 A100 批任务同步，正文仍以课程内容源为准。 */
+var activeNarration = null, activeNarrationPoll = null;
+var narrationManifestPromise = null, narrationManifestLoadedAt = 0;
+function stopLessonNarration() {
+  if (activeNarration) { activeNarration.pause(); activeNarration = null; }
+  if (activeNarrationPoll) { clearTimeout(activeNarrationPoll); activeNarrationPoll = null; }
+}
+function needNarrationManifest(force) {
+  if (!force && window.DATA_LESSON_AUDIO && Date.now() - narrationManifestLoadedAt < 20000) return Promise.resolve(window.DATA_LESSON_AUDIO);
+  if (narrationManifestPromise) return narrationManifestPromise;
+  narrationManifestPromise = new Promise(function (resolve, reject) {
+    var s = document.createElement('script'), timer, finished = false;
+    function done(error) {
+      if (finished) return; finished = true;
+      clearTimeout(timer); s.remove(); narrationManifestPromise = null;
+      if (error) { reject(error); return; }
+      narrationManifestLoadedAt = Date.now(); resolve(window.DATA_LESSON_AUDIO || {});
+    }
+    s.src = 'audio/data-audio.js?t=' + Math.floor(Date.now() / 20000);
+    s.onload = function () { done(); };
+    s.onerror = function () { done(new Error('朗读清单加载失败')); };
+    timer = setTimeout(function () { done(new Error('朗读清单加载超时')); }, 8000);
+    document.head.appendChild(s);
+  });
+  return narrationManifestPromise;
+}
+function addLessonNarration(body, course, id) {
+  var box = document.createElement('aside'), itemKey = course + ':' + id;
+  box.className = 'lesson-narration'; box.setAttribute('aria-label', '本课文本朗读');
+  var title = body.querySelector('h1');
+  if (title) title.insertAdjacentElement('afterend', box); else body.insertBefore(box, body.firstChild);
+  function current() { return box.isConnected && cur.scr === course && cur.id === id; }
+  function retry() {
+    if (!current()) return;
+    needNarrationManifest(true).then(paint).catch(function () {
+      if (!current()) return;
+      box.innerHTML = '<b>本课朗读</b><span role="status">朗读音频暂时无法加载。</span> <button type="button" class="btn">重试</button>';
+      box.querySelector('button').onclick = retry;
+    });
+  }
+  function paint(all) {
+    if (!current()) return;
+    var item = all[itemKey];
+    if (!item || item.status !== 'ready') {
+      if (activeNarrationPoll) clearTimeout(activeNarrationPoll);
+      box.innerHTML = '<b>本课朗读</b><span role="status">' +
+        ((item && item.status === 'needs_review') ? '朗读正在核对，完成后即可播放。' : '朗读音频正在制作，完成后即可播放。') + '</span>';
+      activeNarrationPoll = setTimeout(retry, 20000); return;
+    }
+    if (box.dataset.src === item.src) return;
+    box.dataset.src = item.src;
+    box.innerHTML = '<b>本课朗读</b><audio controls preload="metadata" aria-label="本课朗读音频"></audio>' +
+      '<div class="narration-tools"><label>语速 <select class="narration-speed" aria-label="朗读语速"><option value="0.8">0.8 倍</option><option value="1">1 倍</option><option value="1.2">1.2 倍</option><option value="1.5">1.5 倍</option></select></label>' +
+      '<button type="button" class="btn">回到开头</button><a class="narration-download" download>下载音频</a><span role="status" aria-live="polite">点击播放，可拖动进度；自动记住听到的位置。</span></div>';
+    var audio = box.querySelector('audio'), speed = box.querySelector('.narration-speed');
+    var status = box.querySelector('[role="status"]');
+    var key = 'liuren_narration_' + course + '_' + id + '_' + (item.revision || 'v1'), lastSaved = -5;
+    audio.src = item.src; box.querySelector('.narration-download').href = item.src;
+    var savedSpeed = Number(load('liuren_narration_speed', 1));
+    speed.value = [0.8, 1, 1.2, 1.5].indexOf(savedSpeed) >= 0 ? String(savedSpeed) : '1';
+    audio.playbackRate = Number(speed.value);
+    audio.addEventListener('loadedmetadata', function () {
+      var position = Number(load(key, 0));
+      if (isFinite(position) && position > 0 && position < audio.duration - 2) audio.currentTime = position;
+    });
+    function remember() { if (isFinite(audio.currentTime)) save(key, audio.currentTime); }
+    audio.addEventListener('timeupdate', function () {
+      if (Math.abs(audio.currentTime - lastSaved) >= 5) { remember(); lastSaved = audio.currentTime; }
+    });
+    audio.addEventListener('pause', function () { remember(); status.textContent = '已暂停，可继续播放。'; });
+    audio.addEventListener('ended', function () { save(key, 0); status.textContent = '本课朗读已结束。'; });
+    audio.addEventListener('play', function () {
+      if (activeNarration && activeNarration !== audio) activeNarration.pause();
+      activeNarration = audio; status.textContent = '正在播放本课朗读';
+    });
+    audio.addEventListener('error', function () { status.textContent = '音频加载失败，请检查网络后重新进入本课。'; });
+    speed.onchange = function () { audio.playbackRate = Number(speed.value); save('liuren_narration_speed', Number(speed.value)); };
+    box.querySelector('button').onclick = function () { audio.currentTime = 0; save(key, 0); };
+    if (item.chapters && item.chapters.length > 1) {
+      var label = document.createElement('label'), select = document.createElement('select');
+      label.textContent = '章节 '; select.setAttribute('aria-label', '朗读章节');
+      item.chapters.forEach(function (chapter) { var option = document.createElement('option'); option.value = chapter.start; option.textContent = chapter.title; select.appendChild(option); });
+      label.appendChild(select); box.querySelector('.narration-tools').insertBefore(label, box.querySelector('button'));
+      select.onchange = function () { try { audio.currentTime = Number(select.value); remember(); } catch (e) { status.textContent = '音频正在加载，请稍后选择章节。'; } };
+    }
+  }
+  box.innerHTML = '<b>本课朗读</b><span role="status">正在读取朗读音频…</span>';
+  if (window.DATA_LESSON_AUDIO) paint(window.DATA_LESSON_AUDIO);
+  needNarrationManifest(false).then(paint).catch(function () { if (!box.dataset.src) retry(); });
+}
+window.addEventListener('pagehide', stopLessonNarration);
 
 /* 课程正文按最大的分节标题（h2）折叠。
    标题仍保留原 id；从目录或搜索定位时，会先自动展开所在章节。 */
