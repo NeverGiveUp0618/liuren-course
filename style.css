@@ -915,7 +915,6 @@ p,li,.card p,.sec p,.q-stem,.opt{font-size:16.5px;line-height:1.85}
   p,li,.card p,.sec p,.q-stem,.opt{font-size:17.5px}
 }
 .lesson-narration{margin:18px 0 24px;padding:16px;border:1px solid currentColor;border-radius:12px;background:rgba(128,128,128,.06)}
-.lesson-narration>b{display:block;margin-bottom:10px;font-size:16px}
 .lesson-narration audio{display:block;width:100%;margin:8px 0 12px}
 .narration-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px}
 .narration-tools select{font:inherit;padding:6px;border-radius:6px}

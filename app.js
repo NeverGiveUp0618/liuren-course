@@ -1709,7 +1709,7 @@ function addLessonNarration(body, course, id, sourceHTML) {
     if (!current()) return;
     needNarrationManifest(true).then(paint).catch(function () {
       if (!current()) return;
-      box.innerHTML = '<b>本课朗读</b><span role="status">朗读音频暂时无法加载。</span> <button type="button" class="btn">重试</button>';
+      box.innerHTML = '<span role="status">朗读音频暂时无法加载。</span> <button type="button" class="btn">重试</button>';
       box.querySelector('button').onclick = retry;
     });
   }
@@ -1718,13 +1718,13 @@ function addLessonNarration(body, course, id, sourceHTML) {
     var item = all[itemKey];
     if (!item || item.status !== 'ready') {
       if (activeNarrationPoll) clearTimeout(activeNarrationPoll);
-      box.innerHTML = '<b>本课朗读</b><span role="status">' +
+      box.innerHTML = '<span role="status">' +
         ((item && item.status === 'needs_review') ? '朗读正在核对，完成后即可播放。' : '朗读音频正在制作，完成后即可播放。') + '</span>';
       activeNarrationPoll = setTimeout(retry, 20000); return;
     }
     if (box.dataset.src === item.src) return;
     box.dataset.src = item.src;
-    box.innerHTML = '<b>本课朗读</b><audio controls preload="metadata" aria-label="本课朗读音频"></audio>' +
+    box.innerHTML = '<audio controls preload="metadata" aria-label="本课朗读音频"></audio>' +
       '<div class="narration-tools"><label>语速 <select class="narration-speed" aria-label="朗读语速"><option value="0.8">0.8 倍</option><option value="1">1 倍</option><option value="1.2">1.2 倍</option><option value="1.5">1.5 倍</option></select></label>' +
       '<button type="button" class="btn">回到开头</button><a class="narration-download" download>下载音频</a><span role="status" aria-live="polite">点击播放，可拖动进度；自动记住听到的位置。</span></div>';
     var audio = box.querySelector('audio'), speed = box.querySelector('.narration-speed');
@@ -1760,7 +1760,7 @@ function addLessonNarration(body, course, id, sourceHTML) {
     }
     addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, current);
   }
-  box.innerHTML = '<b>本课朗读</b><span role="status">正在读取朗读音频…</span>';
+  box.innerHTML = '<span role="status">正在读取朗读音频…</span>';
   if (window.DATA_LESSON_AUDIO) paint(window.DATA_LESSON_AUDIO);
   needNarrationManifest(false).then(paint).catch(function () { if (!box.dataset.src) retry(); });
 }
@@ -2746,7 +2746,7 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
   var toggle = controls.querySelector('input'), back = controls.querySelector('button'), note = controls.querySelector('[role=status]');
   toggle.checked = following; toggle.disabled = true; back.disabled = true;
   var mini = document.createElement('aside'); mini.className = 'narration-mini'; mini.hidden = true; mini.setAttribute('aria-label', '朗读快捷控制');
-  mini.innerHTML = '<span>本课朗读</span><button type="button" class="btn narration-mini-play">暂停</button><button type="button" class="btn narration-mini-return">回到朗读处</button>';
+  mini.innerHTML = '<button type="button" class="btn narration-mini-play">暂停</button><button type="button" class="btn narration-mini-return">回到朗读处</button>';
   document.body.appendChild(mini);
   var miniPlay = mini.querySelector('.narration-mini-play');
   function listen(el, type, fn, options) { el.addEventListener(type, fn, options); listeners.push(function () { el.removeEventListener(type, fn, options); }); }
