@@ -1593,7 +1593,7 @@ function paintBasicLesson(id) {
   if (!l) { body.innerHTML = '<p class="muted">这一课还没写。</p>'; return; }
   $('#ttl').textContent = '初中级第' + l.num + '课';
   body.innerHTML = l.html;
-  addLessonNarration(body, 'basiclesson', id);
+  addLessonNarration(body, 'basiclesson', id, l.html);
   addBasicOverview(body, l);
   startLessonReadDelay('basiclesson', id, K.basicread);
   addLessonBtn(body, K.basicread, id);
@@ -1650,7 +1650,7 @@ function paintLesson(id) {
   if (!l) { body.innerHTML = '<p class="muted">这一课还没写。</p>'; return; }
   $('#ttl').textContent = '第' + l.num + '课';
   body.innerHTML = l.html;
-  addLessonNarration(body, 'lesson', id);
+  addLessonNarration(body, 'lesson', id, l.html);
   startLessonReadDelay('lesson', id, K.read);
   addLessonBtn(body, K.read, id);
   bindDoc(body);
@@ -1672,9 +1672,10 @@ function paintLesson(id) {
 }
 
 /* 两套课程共用朗读播放器。音频清单由 A100 批任务同步，正文仍以课程内容源为准。 */
-var activeNarration = null, activeNarrationPoll = null;
+var activeNarration = null, activeNarrationPoll = null, activeNarrationFollow = null;
 var narrationManifestPromise = null, narrationManifestLoadedAt = 0;
 function stopLessonNarration() {
+  if (activeNarrationFollow) activeNarrationFollow.destroy();
   if (activeNarration) { activeNarration.pause(); activeNarration = null; }
   if (activeNarrationPoll) { clearTimeout(activeNarrationPoll); activeNarrationPoll = null; }
 }
@@ -1697,7 +1698,8 @@ function needNarrationManifest(force) {
   });
   return narrationManifestPromise;
 }
-function addLessonNarration(body, course, id) {
+function addLessonNarration(body, course, id, sourceHTML) {
+  var sourceNodes = [body].concat([].slice.call(body.querySelectorAll('*'))), htmlHash = narrationHTMLHash(sourceHTML || body.innerHTML);
   var box = document.createElement('aside'), itemKey = course + ':' + id;
   box.className = 'lesson-narration'; box.setAttribute('aria-label', '本课文本朗读');
   var title = body.querySelector('h1');
@@ -1756,6 +1758,7 @@ function addLessonNarration(body, course, id) {
       label.appendChild(select); box.querySelector('.narration-tools').insertBefore(label, box.querySelector('button'));
       select.onchange = function () { try { audio.currentTime = Number(select.value); remember(); } catch (e) { status.textContent = '音频正在加载，请稍后选择章节。'; } };
     }
+    addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, current);
   }
   box.innerHTML = '<b>本课朗读</b><span role="status">正在读取朗读音频…</span>';
   if (window.DATA_LESSON_AUDIO) paint(window.DATA_LESSON_AUDIO);
@@ -2724,3 +2727,125 @@ function addPanDerive(root) {
     if (queue.length && !timer) timer = setTimeout(flush, 30);
   }).observe(document.body, { childList: true, subtree: true });
 })();
+
+/* Timing data is versioned independently of audio and loaded only for this lesson. */
+function narrationHTMLHash(s) {
+  var h = 0;
+  for (var i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+}
+function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, current) {
+  if (!item.cues_src) return;
+  if (activeNarrationFollow) activeNarrationFollow.destroy();
+  var destroyed = false, data = null, cueIndex = -1, highlighted = [], activeRange = null, listeners = [], rangesCache = new WeakMap();
+  var following = load('liuren_narration_follow', true) !== false, script, timer, finished = false;
+  var status = box.querySelector('[role="status"]');
+  var controls = document.createElement('div'); controls.className = 'narration-follow-tools';
+  controls.innerHTML = '<label><input type="checkbox" class="narration-follow-toggle"> 跟随正文</label><button type="button" class="btn narration-return">回到朗读处</button><span class="narration-follow-status" role="status" aria-live="polite">正在加载文字定位…</span>';
+  box.appendChild(controls);
+  var toggle = controls.querySelector('input'), back = controls.querySelector('button'), note = controls.querySelector('[role=status]');
+  toggle.checked = following; toggle.disabled = true; back.disabled = true;
+  var mini = document.createElement('aside'); mini.className = 'narration-mini'; mini.hidden = true; mini.setAttribute('aria-label', '朗读快捷控制');
+  mini.innerHTML = '<span>本课朗读</span><button type="button" class="btn narration-mini-play">暂停</button><button type="button" class="btn narration-mini-return">回到朗读处</button>';
+  document.body.appendChild(mini);
+  var miniPlay = mini.querySelector('.narration-mini-play');
+  function listen(el, type, fn, options) { el.addEventListener(type, fn, options); listeners.push(function () { el.removeEventListener(type, fn, options); }); }
+  function clear() {
+    if (window.CSS && CSS.highlights) CSS.highlights.delete('narration-current');
+    highlighted.forEach(function (el) { el.classList.remove('narration-current-block'); }); highlighted = []; activeRange = null;
+  }
+  function points(el) {
+    var text = el.textContent, cached = rangesCache.get(el);
+    if (cached && cached.text === text) return cached.points;
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, out = [];
+    while ((n = walker.nextNode())) {
+      var offset = 0;
+      Array.from(n.data).forEach(function (ch) {
+        Array.from(ch.normalize('NFKC')).forEach(function (c) {
+          if (/[\p{L}\p{N}]/u.test(c)) out.push({node:n, start:offset, end:offset + ch.length});
+        });
+        offset += ch.length;
+      });
+    }
+    rangesCache.set(el, {text:text, points:out}); return out;
+  }
+  function render(cue) {
+    clear(); if (!cue) return null;
+    var ranges = [], target = null;
+    cue.r.forEach(function (r) {
+      var el = sourceNodes[r[0]]; if (!el || !el.isConnected) return;
+      if (!target) target = el;
+      if (following) openLessonFold(el);
+      if (r[2] <= r[1]) el.classList.add('narration-current-block');
+      var ps = points(el), a = ps[r[1]], b = ps[r[2] - 1];
+      if (a && b) {
+        var range = document.createRange(); range.setStart(a.node, a.start); range.setEnd(b.node, b.end); ranges.push(range);
+      }
+      if (highlighted.indexOf(el) < 0) highlighted.push(el);
+    });
+    activeRange = ranges[0] || null;
+    if (window.CSS && CSS.highlights && typeof Highlight === 'function' && ranges.length) {
+      var highlight = new Highlight(); ranges.forEach(function (r) { highlight.add(r); }); CSS.highlights.set('narration-current', highlight);
+    } else highlighted.forEach(function (el) { el.classList.add('narration-current-block'); });
+    return target;
+  }
+  function scrollToCue(force) {
+    if (!data || cueIndex < 0 || !following) return;
+    var cue = data.cues[cueIndex], el = cue && sourceNodes[cue.r[0][0]];
+    if (!el || !el.isConnected) return;
+    openLessonFold(el);
+    var rect = activeRange && activeRange.getBoundingClientRect ? activeRange.getBoundingClientRect() : el.getBoundingClientRect(), height = window.innerHeight;
+    if (!rect.height) rect = el.getBoundingClientRect();
+    if (force || rect.top < 100 || rect.top > height * .65 || rect.bottom > height - 130) {
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top:Math.max(0, getScrollTop() + rect.top - height * .36), behavior:reduced ? 'auto' : 'smooth'});
+    }
+  }
+  function miniState() {
+    if (destroyed) return;
+    var r = box.getBoundingClientRect();
+    mini.hidden = !data || audio.ended || (audio.paused && cueIndex < 0) || (r.bottom > 70 && r.top < window.innerHeight - 80);
+    miniPlay.textContent = audio.paused ? '继续' : '暂停';
+  }
+  function sync(force) {
+    if (destroyed || !current() || !data) return;
+    var t = audio.currentTime, cues = data.cues, lo = 0, hi = cues.length;
+    while (lo < hi) { var mid = (lo + hi) >>> 1; if (cues[mid].s <= t) lo = mid + 1; else hi = mid; }
+    var next = lo - 1;
+    if (audio.ended || (next >= 0 && t >= cues[next].e)) next = -1;
+    if (next !== cueIndex || force) { cueIndex = next; render(next < 0 ? null : cues[next]); if (!audio.paused || force) scrollToCue(!!force); }
+    miniState();
+  }
+  function updateNote() { note.textContent = following ? '正文会随朗读自动定位。' : '已暂停跟随，可自由翻看正文。'; toggle.checked = following; }
+  function resume() { following = true; updateNote(); sync(true); }
+  function manual(event) {
+    if (!data || !following || audio.paused) return;
+    if (event.type === 'keydown' && (!/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key) || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target.tagName) || event.target.isContentEditable)) return;
+    following = false; updateNote();
+  }
+  toggle.onchange = function () { following = toggle.checked; save('liuren_narration_follow', following); updateNote(); if (following) sync(true); };
+  back.onclick = resume; mini.querySelector('.narration-mini-return').onclick = resume;
+  miniPlay.onclick = function () { if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function () { status.textContent = '请在播放器中点击播放。'; }); } else audio.pause(); };
+  ['timeupdate','seeking','seeked','loadedmetadata','play','pause','ended'].forEach(function (type) { listen(audio, type, function () { sync(type === 'play' || type === 'seeked'); }); });
+  listen(window, 'wheel', manual, {passive:true}); listen(window, 'touchmove', manual, {passive:true}); listen(window, 'keydown', manual);
+  listen(window, 'scroll', miniState, {passive:true}); listen(window, 'resize', miniState);
+  function finish(error) {
+    if (finished) return; finished = true;
+    clearTimeout(timer); if (script) { script.remove(); script = null; }
+    if (destroyed || !current()) return;
+    var found = window.DATA_NARRATION_CUES && window.DATA_NARRATION_CUES[itemKey + '@' + item.revision];
+    if (error || !found || found.htmlHash !== htmlHash || found.revision !== item.revision || !found.cues || !found.cues.length) {
+      note.textContent = '文字定位暂时不可用，仍可正常收听。'; return;
+    }
+    data = found; toggle.disabled = false; back.disabled = false; updateNote(); sync(!audio.paused);
+  }
+  script = document.createElement('script'); script.src = item.cues_src;
+  script.onload = function () { finish(false); }; script.onerror = function () { finish(true); };
+  timer = setTimeout(function () { finish(true); }, 12000); document.head.appendChild(script);
+  var controller = {destroy:function () {
+    if (destroyed) return; destroyed = true; clearTimeout(timer); if (script) script.remove();
+    listeners.forEach(function (off) { off(); }); clear(); mini.remove();
+    if (activeNarrationFollow === controller) activeNarrationFollow = null;
+  }};
+  activeNarrationFollow = controller; return controller;
+}
