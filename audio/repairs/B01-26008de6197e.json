@@ -1,0 +1,13 @@
+{
+  "method": "Remove all 162 artificial zero gaps; preserve every nonzero speech sample",
+  "previous_revision": "82cef96cc5a8",
+  "segments": 62,
+  "removed_gaps": 162,
+  "remaining_artificial_gaps": 0,
+  "id": "B01",
+  "revision": "26008de6197e",
+  "duration": 495.468,
+  "audio_sha256": "78c924290fcde89fc74252d0a307b4cc8ce3914597dc4a02a3948a9159314ec9",
+  "alignment": "Whisper small on restored waveform",
+  "validation": "Nonzero sample identity checked in each of 62 original float WAVs; zero internal artificial gaps remain. ASR checks content, not subjective listening quality."
+}
