@@ -1,0 +1,42 @@
+{
+  "method": "Sentence-level CosyVoice2-0.5B re-synthesis (v5_clean): standalone headings, natural comma pauses for 顿号, zero internal artificial silence, multi-seed ASR/duration/silence gating, RMS matching",
+  "version": "cosy2-zhan-course-v5-clean",
+  "segments": 227,
+  "remaining_artificial_gaps": 0,
+  "id": "B11",
+  "previous_revision": "6f93f529aa31",
+  "revision": "453c49ba93ee",
+  "duration": 1140.288,
+  "audio_sha256": "4f6c81b40367acced88e10e56b64d26a8cbcd147ae84e84091edce54c91238ce",
+  "alignment": "Whisper small teacher-forced alignment on sentence-level CosyVoice2-0.5B waveforms",
+  "quality": {
+    "segments": 227,
+    "minimum_score": 0.5,
+    "mean_score": 0.982,
+    "flagged_segments": [
+      0,
+      3,
+      5,
+      6,
+      15,
+      30,
+      40,
+      55,
+      69,
+      113,
+      148,
+      154,
+      158,
+      159,
+      162,
+      177,
+      180,
+      181,
+      182,
+      205,
+      216,
+      226
+    ]
+  },
+  "auditory_verification": "Automated ASR/duration/silence gating passed; awaiting auditory spot-check."
+}
