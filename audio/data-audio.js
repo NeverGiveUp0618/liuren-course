@@ -2229,779 +2229,779 @@ window.DATA_LESSON_AUDIO = {
     "course": "lesson",
     "title": "八煞九宝：字与字之间的关系",
     "status": "ready",
-    "revision": "774fa1ddd99c",
-    "src": "audio/lessons/L11-774fa1ddd99c.mp3",
-    "duration": 3010.779,
+    "revision": "f87576195ef1",
+    "src": "audio/lessons/L11-f87576195ef1.mp3",
+    "duration": 2837.04,
     "chapters": [
       {
         "title": "第11课 · 八煞九宝：字与字之间的关系",
         "anchor": "第11课-八煞九宝-字与字之间的关系",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "〇、为什么把它们单列出来",
         "anchor": "〇-为什么把它们单列出来",
-        "start": 104.886
+        "start": 103.92
       },
       {
         "title": "一、八煞",
         "anchor": "一-八煞",
-        "start": 166.536
+        "start": 165.875
       },
       {
         "title": "二、九宝",
         "anchor": "二-九宝",
-        "start": 646.564
+        "start": 622.14
       },
       {
         "title": "三、 怎么用这十七样",
         "anchor": "三-怎么用这十七样",
-        "start": 921.916
+        "start": 876.485
       },
       {
         "title": "四、 四个坑",
         "anchor": "四-四个坑",
-        "start": 963.86
+        "start": 916.875
       },
       {
         "title": "附、八煞九宝逐项详解（旧版 App 原文）",
         "anchor": "附-八煞九宝逐项详解-旧版-App-原文",
-        "start": 1004.417
+        "start": 951.16
       },
       {
         "title": "五、自测",
         "anchor": "五-自测",
-        "start": 2914.406
+        "start": 2743.345
       }
     ],
-    "cues_src": "audio/cues/L11-774fa1ddd99c-follow-v1.js"
+    "cues_src": "audio/cues/L11-f87576195ef1-follow-v1.js"
   },
   "lesson:L12": {
     "id": "L12",
     "course": "lesson",
     "title": "类神：占什么事看什么字",
     "status": "ready",
-    "revision": "db5ad258d9ae",
-    "src": "audio/lessons/L12-db5ad258d9ae.mp3",
-    "duration": 936.379,
+    "revision": "c32a9e56610f",
+    "src": "audio/lessons/L12-c32a9e56610f.mp3",
+    "duration": 893.52,
     "chapters": [
       {
         "title": "第12课 · 类神：占什么事看什么字",
         "anchor": "第12课-类神-占什么事看什么字",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、类神在断课流程里的位置",
         "anchor": "一-类神在断课流程里的位置",
-        "start": 84.914
+        "start": 83.425
       },
       {
         "title": "二、 占什么看什么：作业单",
         "anchor": "二-占什么看什么-作业单",
-        "start": 143.846
+        "start": 141.95
       },
       {
         "title": "二·B、 原书的两首类神歌",
         "anchor": "二-B-原书的两首类神歌",
-        "start": 312.295
+        "start": 304.275
       },
       {
         "title": "二·C、六亲怎么落到具体的字",
         "anchor": "二-C-六亲怎么落到具体的字",
-        "start": 530.999
+        "start": 513.795
       },
       {
         "title": "三、类神找到之后，要问的四句话",
         "anchor": "三-类神找到之后-要问的四句话",
-        "start": 641.509
+        "start": 613.035
       },
       {
         "title": "四、 一个完整的取象示范",
         "anchor": "四-一个完整的取象示范",
-        "start": 733.393
+        "start": 700.84
       },
       {
         "title": "五、 四个坑",
         "anchor": "五-四个坑",
-        "start": 808.411
+        "start": 769.685
       },
       {
         "title": "六、自测",
         "anchor": "六-自测",
-        "start": 839.926
+        "start": 801.255
       }
     ],
-    "cues_src": "audio/cues/L12-db5ad258d9ae-follow-v1.js"
+    "cues_src": "audio/cues/L12-c32a9e56610f-follow-v1.js"
   },
   "lesson:L13": {
     "id": "L13",
     "course": "lesson",
     "title": "七处与八门：先看哪几个位置",
     "status": "ready",
-    "revision": "810e8ceaf132",
-    "src": "audio/lessons/L13-810e8ceaf132.mp3",
-    "duration": 714.01,
+    "revision": "c987e01b9a83",
+    "src": "audio/lessons/L13-c987e01b9a83.mp3",
+    "duration": 667.704,
     "chapters": [
       {
         "title": "第13课 · 七处与八门：先看哪几个位置",
         "anchor": "第13课-七处与八门-先看哪几个位置",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、七处：决断先看的七个位置",
         "anchor": "一-七处-决断先看的七个位置",
-        "start": 92.589
+        "start": 90.255
       },
       {
         "title": "二、八门：每个位置的职守",
         "anchor": "二-八门-每个位置的职守",
-        "start": 170.559
+        "start": 162.72
       },
       {
         "title": "三、 先锋门：从占时切进去",
         "anchor": "三-先锋门-从占时切进去",
-        "start": 253.286
+        "start": 238.71
       },
       {
         "title": "四、发端门：初传最要紧",
         "anchor": "四-发端门-初传最要紧",
-        "start": 325.222
+        "start": 302.065
       },
       {
         "title": "五、移易门与归计门",
         "anchor": "五-移易门与归计门",
-        "start": 465.133
+        "start": 432.17
       },
       {
         "title": "六、一段发用歌诀（可当口袋清单）",
         "anchor": "六-一段发用歌诀-可当口袋清单",
-        "start": 506.563
+        "start": 472.685
       },
       {
         "title": "七、 四个坑",
         "anchor": "七-四个坑",
-        "start": 587.221
+        "start": 544.775
       },
       {
         "title": "八、自测",
         "anchor": "八-自测",
-        "start": 619.871
+        "start": 576.565
       }
     ],
-    "cues_src": "audio/cues/L13-810e8ceaf132-follow-v1.js"
+    "cues_src": "audio/cues/L13-c987e01b9a83-follow-v1.js"
   },
   "lesson:L14": {
     "id": "L14",
     "course": "lesson",
     "title": "主客内外体用：谁是我，谁是对方",
     "status": "ready",
-    "revision": "1a6cc7fc88f7",
-    "src": "audio/lessons/L14-1a6cc7fc88f7.mp3",
-    "duration": 844.827,
+    "revision": "fd7035298c3f",
+    "src": "audio/lessons/L14-fd7035298c3f.mp3",
+    "duration": 793.824,
     "chapters": [
       {
         "title": "第14课 · 主客内外体用：谁是我，谁是对方",
         "anchor": "第14课-主客内外体用-谁是我-谁是对方",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、先立太极点",
         "anchor": "一-先立太极点",
-        "start": 73.326
+        "start": 67.72
       },
       {
         "title": "二、彼此：日干为我，其余为他",
         "anchor": "二-彼此-日干为我-其余为他",
-        "start": 110.246
+        "start": 103.995
       },
       {
         "title": "三、日辰生克：十几种情形的读法",
         "anchor": "三-日辰生克-十几种情形的读法",
-        "start": 257.132
+        "start": 239.06
       },
       {
         "title": "四、内外：事从哪儿来",
         "anchor": "四-内外-事从哪儿来",
-        "start": 398.031
+        "start": 367.54
       },
       {
         "title": "五、宾主：谁去找谁",
         "anchor": "五-宾主-谁去找谁",
-        "start": 461.288
+        "start": 430.09
       },
       {
         "title": "六、尊卑：加临方向定上下",
         "anchor": "六-尊卑-加临方向定上下",
-        "start": 497.586
+        "start": 463.83
       },
       {
         "title": "七、地利：内战与外战",
         "anchor": "七-地利-内战与外战",
-        "start": 561.833
+        "start": 523.15
       },
       {
         "title": "八、 喜忌二十四字诀",
         "anchor": "八-喜忌二十四字诀",
-        "start": 595.938
+        "start": 555.215
       },
       {
         "title": "九、 四个坑",
         "anchor": "九-四个坑",
-        "start": 706.982
+        "start": 660.03
       },
       {
         "title": "十、自测",
         "anchor": "十-自测",
-        "start": 749.591
+        "start": 701.955
       }
     ],
-    "cues_src": "audio/cues/L14-1a6cc7fc88f7-follow-v1.js"
+    "cues_src": "audio/cues/L14-fd7035298c3f-follow-v1.js"
   },
   "lesson:L15": {
     "id": "L15",
     "course": "lesson",
     "title": "三传怎么读：始中终与递生递克",
     "status": "ready",
-    "revision": "000b6f773f1c",
-    "src": "audio/lessons/L15-000b6f773f1c.mp3",
-    "duration": 1014.198,
+    "revision": "bc3a54100ee6",
+    "src": "audio/lessons/L15-bc3a54100ee6.mp3",
+    "duration": 954.024,
     "chapters": [
       {
         "title": "第15课 · 三传怎么读：始中终与递生递克",
         "anchor": "第15课-三传怎么读-始中终与递生递克",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、三传＝事情的三个阶段",
         "anchor": "一-三传-事情的三个阶段",
-        "start": 69.281
+        "start": 66.81
       },
       {
         "title": "二、 始终卦：古人四家怎么读三传",
         "anchor": "二-始终卦-古人四家怎么读三传",
-        "start": 106.892
+        "start": 104.575
       },
       {
         "title": "三、用六亲把三段串成一句话",
         "anchor": "三-用六亲把三段串成一句话",
-        "start": 267.436
+        "start": 252.685
       },
       {
         "title": "四、三传之间的生克：递生与递克",
         "anchor": "四-三传之间的生克-递生与递克",
-        "start": 348.333
+        "start": 333.06
       },
       {
         "title": "四·B、 三传隔一位递进：间传二十四格",
         "anchor": "四-B-三传隔一位递进-间传二十四格",
-        "start": 442.417
+        "start": 423.985
       },
       {
         "title": "五、别忘了三传与日辰的关系",
         "anchor": "五-别忘了三传与日辰的关系",
-        "start": 829.203
+        "start": 781.755
       },
       {
         "title": "六、 四个坑",
         "anchor": "六-四个坑",
-        "start": 882.919
+        "start": 830.98
       },
       {
         "title": "七、自测",
         "anchor": "七-自测",
-        "start": 916.642
+        "start": 860.865
       }
     ],
-    "cues_src": "audio/cues/L15-000b6f773f1c-follow-v1.js"
+    "cues_src": "audio/cues/L15-bc3a54100ee6-follow-v1.js"
   },
   "lesson:L16": {
     "id": "L16",
     "course": "lesson",
     "title": "应期：怎么定时间",
     "status": "ready",
-    "revision": "5fb75a32ed73",
-    "src": "audio/lessons/L16-5fb75a32ed73.mp3",
-    "duration": 577.198,
+    "revision": "baca57687bc6",
+    "src": "audio/lessons/L16-baca57687bc6.mp3",
+    "duration": 554.832,
     "chapters": [
       {
         "title": "第16课 · 应期：怎么定时间",
         "anchor": "第16课-应期-怎么定时间",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、应期靠哪些东西定",
         "anchor": "一-应期靠哪些东西定",
-        "start": 67.99
+        "start": 64.51
       },
       {
         "title": "二、第一步：定迟速",
         "anchor": "二-第一步-定迟速",
-        "start": 97.094
+        "start": 95.335
       },
       {
         "title": "三、第二步：定档位",
         "anchor": "三-第二步-定档位",
-        "start": 166.693
+        "start": 163.045
       },
       {
         "title": "四、第三步：取具体那个字",
         "anchor": "四-第三步-取具体那个字",
-        "start": 235.219
+        "start": 227.715
       },
       {
         "title": "五、两个原书实例",
         "anchor": "五-两个原书实例",
-        "start": 288.033
+        "start": 275.555
       },
       {
         "title": "六、分事的应期取法（举三例）",
         "anchor": "六-分事的应期取法-举三例",
-        "start": 349.166
+        "start": 334.55
       },
       {
         "title": "七、 应期的完整动作",
         "anchor": "七-应期的完整动作",
-        "start": 400.645
+        "start": 384.27
       },
       {
         "title": "八、 四个坑",
         "anchor": "八-四个坑",
-        "start": 446.625
+        "start": 429.605
       },
       {
         "title": "九、自测",
         "anchor": "九-自测",
-        "start": 483.157
+        "start": 465.65
       }
     ],
-    "cues_src": "audio/cues/L16-5fb75a32ed73-follow-v1.js"
+    "cues_src": "audio/cues/L16-baca57687bc6-follow-v1.js"
   },
   "lesson:L17": {
     "id": "L17",
     "course": "lesson",
     "title": "完整断课流程",
     "status": "ready",
-    "revision": "841b9ca09c60",
-    "src": "audio/lessons/L17-841b9ca09c60.mp3",
-    "duration": 683.456,
+    "revision": "5893d38b8141",
+    "src": "audio/lessons/L17-5893d38b8141.mp3",
+    "duration": 665.616,
     "chapters": [
       {
         "title": "第17课 · 完整断课流程",
         "anchor": "第17课-完整断课流程",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、原书的总纲",
         "anchor": "一-原书的总纲",
-        "start": 103.774
+        "start": 102.605
       },
       {
         "title": "二、 十一步动作线",
         "anchor": "二-十一步动作线",
-        "start": 145.564
+        "start": 139.41
       },
       {
         "title": "三、走一遍：原书作者的失物实占",
         "anchor": "三-走一遍-原书作者的失物实占",
-        "start": 241.469
+        "start": 232.78
       },
       {
         "title": "四、断课心法十条",
         "anchor": "四-断课心法十条",
-        "start": 451.261
+        "start": 444.04
       },
       {
         "title": "五、 断课最容易出的四个问题",
         "anchor": "五-断课最容易出的四个问题",
-        "start": 507.497
+        "start": 496.05
       },
       {
         "title": "六、自测",
         "anchor": "六-自测",
-        "start": 570.752
+        "start": 557.37
       }
     ],
-    "cues_src": "audio/cues/L17-841b9ca09c60-follow-v1.js"
+    "cues_src": "audio/cues/L17-5893d38b8141-follow-v1.js"
   },
   "lesson:L18": {
     "id": "L18",
     "course": "lesson",
     "title": "九宗门课体的断意",
     "status": "ready",
-    "revision": "3885534dab5d",
-    "src": "audio/lessons/L18-3885534dab5d.mp3",
-    "duration": 786.435,
+    "revision": "a9831313f1bf",
+    "src": "audio/lessons/L18-a9831313f1bf.mp3",
+    "duration": 737.976,
     "chapters": [
       {
         "title": "第18课 · 九宗门课体的断意",
         "anchor": "第18课-九宗门课体的断意",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、课体为什么先看",
         "anchor": "一-课体为什么先看",
-        "start": 135.157
+        "start": 133.76
       },
       {
         "title": "二、逐个读",
         "anchor": "二-逐个读",
-        "start": 224.719
+        "start": 218.17
       },
       {
         "title": "三、 课体怎么落到断上",
         "anchor": "三-课体怎么落到断上",
-        "start": 605.022
+        "start": 567.645
       },
       {
         "title": "四、 四个坑",
         "anchor": "四-四个坑",
-        "start": 663.032
+        "start": 625.28
       },
       {
         "title": "五、自测",
         "anchor": "五-自测",
-        "start": 694.548
+        "start": 654.925
       }
     ],
-    "cues_src": "audio/cues/L18-3885534dab5d-follow-v1.js"
+    "cues_src": "audio/cues/L18-a9831313f1bf-follow-v1.js"
   },
   "lesson:L19": {
     "id": "L19",
     "course": "lesson",
     "title": "六十四课经：怎么用，而不是怎么背",
     "status": "ready",
-    "revision": "6b302eb8ec8a",
-    "src": "audio/lessons/L19-6b302eb8ec8a.mp3",
-    "duration": 703.178,
+    "revision": "161e6c7f331f",
+    "src": "audio/lessons/L19-161e6c7f331f.mp3",
+    "duration": 671.376,
     "chapters": [
       {
         "title": "第19课 · 六十四课经：怎么用，而不是怎么背",
         "anchor": "第19课-六十四课经-怎么用-而不是怎么背",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、六十四课经是什么",
         "anchor": "一-六十四课经是什么",
-        "start": 83.541
+        "start": 80.315
       },
       {
         "title": "二、 六十四课目总歌",
         "anchor": "二-六十四课目总歌",
-        "start": 139.438
+        "start": 132.065
       },
       {
         "title": "三、每一课的条目长什么样",
         "anchor": "三-每一课的条目长什么样",
-        "start": 418.022
+        "start": 389.87
       },
       {
         "title": "四、 怎么用：三步",
         "anchor": "四-怎么用-三步",
-        "start": 481.487
+        "start": 454.4
       },
       {
         "title": "五、 四个坑",
         "anchor": "五-四个坑",
-        "start": 564.942
+        "start": 538.515
       },
       {
         "title": "六、自测",
         "anchor": "六-自测",
-        "start": 602.178
+        "start": 573.91
       }
     ],
-    "cues_src": "audio/cues/L19-6b302eb8ec8a-follow-v1.js"
+    "cues_src": "audio/cues/L19-161e6c7f331f-follow-v1.js"
   },
   "lesson:L20": {
     "id": "L20",
     "course": "lesson",
     "title": "神煞总纳与取舍",
     "status": "ready",
-    "revision": "6821995f152d",
-    "src": "audio/lessons/L20-6821995f152d.mp3",
-    "duration": 594.368,
+    "revision": "1f179a9151d4",
+    "src": "audio/lessons/L20-1f179a9151d4.mp3",
+    "duration": 584.04,
     "chapters": [
       {
         "title": "第20课 · 神煞总纳与取舍",
         "anchor": "第20课-神煞总纳与取舍",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、 原书对神煞的态度",
         "anchor": "一-原书对神煞的态度",
-        "start": 86.323
+        "start": 84.875
       },
       {
         "title": "二、神煞的分类结构",
         "anchor": "二-神煞的分类结构",
-        "start": 166.683
+        "start": 162.285
       },
       {
         "title": "三、 十个够用的神煞",
         "anchor": "三-十个够用的神煞",
-        "start": 328.273
+        "start": 317.04
       },
       {
         "title": "四、神煞怎么用：四条规矩",
         "anchor": "四-神煞怎么用-四条规矩",
-        "start": 424.386
+        "start": 414.955
       },
       {
         "title": "五、 四个坑",
         "anchor": "五-四个坑",
-        "start": 479.914
+        "start": 469.375
       },
       {
         "title": "六、自测",
         "anchor": "六-自测",
-        "start": 514.429
+        "start": 501.235
       }
     ],
-    "cues_src": "audio/cues/L20-6821995f152d-follow-v1.js"
+    "cues_src": "audio/cues/L20-1f179a9151d4-follow-v1.js"
   },
   "lesson:L21": {
     "id": "L21",
     "course": "lesson",
     "title": "求财与求官",
     "status": "ready",
-    "revision": "89d79f90b810",
-    "src": "audio/lessons/L21-89d79f90b810.mp3",
-    "duration": 670.918,
+    "revision": "7fbe7b9f15b7",
+    "src": "audio/lessons/L21-7fbe7b9f15b7.mp3",
+    "duration": 620.784,
     "chapters": [
       {
         "title": "第21课 · 求财与求官",
         "anchor": "第21课-求财与求官",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、求财",
         "anchor": "一-求财",
-        "start": 72.779
+        "start": 67.46
       },
       {
         "title": "二、求官（仕宦）",
         "anchor": "二-求官-仕宦",
-        "start": 288.123
+        "start": 262.73
       },
       {
         "title": "三、 两条主线对照",
         "anchor": "三-两条主线对照",
-        "start": 484.423
+        "start": 445.705
       },
       {
         "title": "四、 四个坑",
         "anchor": "四-四个坑",
-        "start": 540.621
+        "start": 499.305
       },
       {
         "title": "五、自测",
         "anchor": "五-自测",
-        "start": 576.172
+        "start": 532.3
       }
     ],
-    "cues_src": "audio/cues/L21-89d79f90b810-follow-v1.js"
+    "cues_src": "audio/cues/L21-7fbe7b9f15b7-follow-v1.js"
   },
   "lesson:L22": {
     "id": "L22",
     "course": "lesson",
     "title": "婚姻·胎产·疾病",
     "status": "ready",
-    "revision": "2b1359b89cdd",
-    "src": "audio/lessons/L22-2b1359b89cdd.mp3",
-    "duration": 811.906,
+    "revision": "9964a658fa52",
+    "src": "audio/lessons/L22-9964a658fa52.mp3",
+    "duration": 755.952,
     "chapters": [
       {
         "title": "第22课 · 婚姻·胎产·疾病",
         "anchor": "第22课-婚姻-胎产-疾病",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、婚姻",
         "anchor": "一-婚姻",
-        "start": 72.902
+        "start": 67.795
       },
       {
         "title": "二、胎产",
         "anchor": "二-胎产",
-        "start": 208.635
+        "start": 196.435
       },
       {
         "title": "三、疾病",
         "anchor": "三-疾病",
-        "start": 281.419
+        "start": 264.73
       },
       {
         "title": "四、 三类事的主线对照",
         "anchor": "四-三类事的主线对照",
-        "start": 635.01
+        "start": 600.035
       },
       {
         "title": "五、 四个坑",
         "anchor": "五-四个坑",
-        "start": 695.172
+        "start": 648.645
       },
       {
         "title": "六、自测",
         "anchor": "六-自测",
-        "start": 728.787
+        "start": 681.39
       }
     ],
-    "cues_src": "audio/cues/L22-2b1359b89cdd-follow-v1.js"
+    "cues_src": "audio/cues/L22-9964a658fa52-follow-v1.js"
   },
   "lesson:L23": {
     "id": "L23",
     "course": "lesson",
     "title": "失物·行人·出行·词讼",
     "status": "ready",
-    "revision": "157c97a3551f",
-    "src": "audio/lessons/L23-157c97a3551f.mp3",
-    "duration": 699.476,
+    "revision": "f28f386f1a0d",
+    "src": "audio/lessons/L23-f28f386f1a0d.mp3",
+    "duration": 653.952,
     "chapters": [
       {
         "title": "第23课 · 失物·行人·出行·词讼",
         "anchor": "第23课-失物-行人-出行-词讼",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、失物与贼盗",
         "anchor": "一-失物与贼盗",
-        "start": 68.591
+        "start": 64.905
       },
       {
         "title": "二、行人（人什么时候回来）",
         "anchor": "二-行人-人什么时候回来",
-        "start": 200.464
+        "start": 192.76
       },
       {
         "title": "三、出行（我该不该走）",
         "anchor": "三-出行-我该不该走",
-        "start": 288.587
+        "start": 275.525
       },
       {
         "title": "四、词讼（官司）",
         "anchor": "四-词讼-官司",
-        "start": 392.793
+        "start": 377.36
       },
       {
         "title": "五、 四类事的入手表",
         "anchor": "五-四类事的入手表",
-        "start": 521.761
+        "start": 493.115
       },
       {
         "title": "六、 四个坑",
         "anchor": "六-四个坑",
-        "start": 577.375
+        "start": 541.555
       },
       {
         "title": "七、自测",
         "anchor": "七-自测",
-        "start": 611.493
+        "start": 572.22
       }
     ],
-    "cues_src": "audio/cues/L23-157c97a3551f-follow-v1.js"
+    "cues_src": "audio/cues/L23-f28f386f1a0d-follow-v1.js"
   },
   "lesson:L24": {
     "id": "L24",
     "course": "lesson",
     "title": "毕法赋的用法",
     "status": "ready",
-    "revision": "e7d6821b4ebc",
-    "src": "audio/lessons/L24-e7d6821b4ebc.mp3",
-    "duration": 941.324,
+    "revision": "6808d060e4d6",
+    "src": "audio/lessons/L24-6808d060e4d6.mp3",
+    "duration": 904.176,
     "chapters": [
       {
         "title": "第24课 · 毕法赋的用法",
         "anchor": "第24课-毕法赋的用法",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、毕法赋是什么",
         "anchor": "一-毕法赋是什么",
-        "start": 64.936
+        "start": 62.685
       },
       {
         "title": "二、一百法歌诀（全）",
         "anchor": "二-一百法歌诀-全",
-        "start": 148.321
+        "start": 138.91
       },
       {
         "title": "三、 一百法怎么归类",
         "anchor": "三-一百法怎么归类",
-        "start": 486.007
+        "start": 452.245
       },
       {
         "title": "四、 用法：先有课象，再查法",
         "anchor": "四-用法-先有课象-再查法",
-        "start": 676.276
+        "start": 647.21
       },
       {
         "title": "五、几条特别值得记的法",
         "anchor": "五-几条特别值得记的法",
-        "start": 752.261
+        "start": 721.595
       },
       {
         "title": "六、 四个坑",
         "anchor": "六-四个坑",
-        "start": 815.324
+        "start": 782.84
       },
       {
         "title": "七、自测",
         "anchor": "七-自测",
-        "start": 851.62
+        "start": 818.12
       }
     ],
-    "cues_src": "audio/cues/L24-e7d6821b4ebc-follow-v1.js"
+    "cues_src": "audio/cues/L24-6808d060e4d6-follow-v1.js"
   },
   "lesson:L25": {
     "id": "L25",
     "course": "lesson",
     "title": "综合实战：完整课例",
     "status": "ready",
-    "revision": "ea66d2a2e869",
-    "src": "audio/lessons/L25-ea66d2a2e869.mp3",
-    "duration": 818.763,
+    "revision": "804237a06765",
+    "src": "audio/lessons/L25-804237a06765.mp3",
+    "duration": 781.344,
     "chapters": [
       {
         "title": "第25课 · 综合实战：完整课例",
         "anchor": "第25课-综合实战-完整课例",
-        "start": 0
+        "start": 0.0
       },
       {
         "title": "一、全书地图",
         "anchor": "一-全书地图",
-        "start": 69.331
+        "start": 73.035
       },
       {
         "title": "二、课例：程树勋为鲍右曾占",
         "anchor": "二-课例-程树勋为鲍右曾占",
-        "start": 119.181
+        "start": 120.12
       },
       {
         "title": "三、 遇到书上前后对不上，怎么办",
         "anchor": "三-遇到书上前后对不上-怎么办",
-        "start": 355.887
+        "start": 339.3
       },
       {
         "title": "四、断课自查表（20 条）",
         "anchor": "四-断课自查表-20-条",
-        "start": 462.012
+        "start": 440.46
       },
       {
         "title": "五、学完之后往哪走",
         "anchor": "五-学完之后往哪走",
-        "start": 563.535
+        "start": 530.215
       },
       {
         "title": "六、自测",
         "anchor": "六-自测",
-        "start": 659.336
+        "start": 624.86
       },
       {
         "title": "尾声",
         "anchor": "尾声",
-        "start": 768.565
+        "start": 730.995
       }
     ],
-    "cues_src": "audio/cues/L25-ea66d2a2e869-follow-v1.js"
+    "cues_src": "audio/cues/L25-804237a06765-follow-v1.js"
   }
 };
