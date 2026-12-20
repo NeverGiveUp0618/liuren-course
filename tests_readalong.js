@@ -95,19 +95,26 @@ let before=scrolls.length;window.dispatchEvent(new window.WheelEvent('wheel'));a
 cue=cues.find(c=>c.s>200);audio.currentTime=cue.s+.05;audio.dispatchEvent(new window.Event('timeupdate'));assert.equal(scrolls.length,before,'manual navigation respected');
 doc.querySelector('.narration-return').click();assert(toggle.checked,'return resumes');assert(scrolls.length>before,'return scrolls');
 let select=doc.querySelector('[aria-label="朗读章节"]');select.value=select.options[2].value;select.dispatchEvent(new window.Event('change'));audio.dispatchEvent(new window.Event('seeked'));assert(doc.querySelector('.narration-current-block'),'chapter seek retains highlight');
-// Test Range API path with an independent fake registry and real DOM Ranges.
-const registry=new Map();window.CSS={highlights:registry};window.Highlight=class extends Set{};
+// Test paragraph-level highlighting, click-to-read-from-paragraph, and centered scrolling.
+let playCalls=0;window.HTMLMediaElement.prototype.play=function(){playCalls++;mediaPaused=false;this.dispatchEvent(new window.Event('play'));return Promise.resolve();};
 audio.currentTime=cues[30].s+.05;audio.dispatchEvent(new window.Event('seeked'));
-const h=registry.get('narration-current');assert(h&&h.size,'custom highlight range installed');
-const range=[...h][0];assert(range.toString().trim(),'range contains original text');
-assert(!doc.querySelector('.narration-current-block'),'no fallback block class in Range browsers');
+assert(doc.querySelector('.narration-current-block'),'paragraph highlight installed');
+const clickables=doc.querySelectorAll('#basicLessonBody .narration-clickable');
+assert(clickables.length>10,'paragraphs marked clickable');
+const targetPara=[...clickables].find(el=>el.tagName==='P'&&!el.classList.contains('narration-current-block'));
+assert(targetPara,'found another paragraph to click');
+const prevTime=audio.currentTime, prevPlays=playCalls;
+targetPara.click();
+assert(audio.currentTime!==prevTime,'clicking paragraph seeks audio');
+assert(playCalls>prevPlays,'clicking paragraph starts playback');
+assert(targetPara.classList.contains('narration-current-block'),'clicked paragraph highlighted');
 const links=doc.querySelectorAll('#basicLessonBody a').length;
 audio.playbackRate=1.5;audio.currentTime=cues[55].s+.1;audio.dispatchEvent(new window.Event('timeupdate'));assert.equal(doc.querySelectorAll('#basicLessonBody a').length,links,'links preserved');
-window.show('lesson','L01');assert.equal(registry.size,0,'navigation clears ranges');await new Promise(r=>setTimeout(r,30));assert.equal(doc.querySelectorAll('.narration-mini').length,0,'no floating controller in main course');
-let nextAudio=doc.querySelector('#lessonBody audio');assert(nextAudio,'second course works');nextAudio.currentTime=50;nextAudio.dispatchEvent(new window.Event('seeked'));assert(registry.size,'second course alignment loaded');
-window._apply('home',null);await new Promise(r=>setTimeout(r,5));assert.equal(registry.size,0);assert(!doc.querySelector('.narration-mini'));assert.equal(window.activeNarrationFollow,null);
+window.show('lesson','L01');assert(!doc.querySelector('#basicLessonBody .narration-current-block'),'navigation clears highlights');await new Promise(r=>setTimeout(r,30));assert.equal(doc.querySelectorAll('.narration-mini').length,0,'no floating controller in main course');
+let nextAudio=doc.querySelector('#lessonBody audio');assert(nextAudio,'second course works');nextAudio.currentTime=50;nextAudio.dispatchEvent(new window.Event('seeked'));assert(doc.querySelector('#lessonBody .narration-current-block'),'second course alignment loaded');
+window._apply('home',null);await new Promise(r=>setTimeout(r,5));assert(!doc.querySelector('.narration-current-block'));assert(!doc.querySelector('.narration-mini'));assert.equal(window.activeNarrationFollow,null);
 // Leave before a cue request completes: it must never attach stale highlights or controls.
-window._apply('basiclesson','B01');window._apply('home',null);await new Promise(r=>setTimeout(r,30));assert(!doc.querySelector('.narration-mini'));assert.equal(registry.size,0);
+window._apply('basiclesson','B01');window._apply('home',null);await new Promise(r=>setTimeout(r,30));assert(!doc.querySelector('.narration-mini'));assert(!doc.querySelector('.narration-current-block'));
 corruptCue=true;window._apply('basiclesson','B02');await new Promise(r=>setTimeout(r,30));assert(doc.querySelector('#basicLessonBody audio'),'stale cue retains audio');assert(doc.querySelector('#basicLessonBody .narration-follow-toggle').disabled,'HTML mismatch disables incorrect text sync');assert(doc.querySelector('#basicLessonBody .narration-follow-status').textContent.includes('暂时不可用'));window._apply('home',null);
-console.log('Read-along passed: both courses, actual cue files, seeks, chapters, manual scrolling, resume, fallback and Range highlighting, playback rate, unchanged links, cleanup, late loading.');window.close();
+console.log('Read-along passed: both courses, actual cue files, paragraph highlight, click-to-read, centered scroll, chapters, manual scrolling, resume, playback rate, unchanged links, cleanup, late loading.');window.close();
 })().catch(e=>{console.error(e);process.exitCode=1;window.close()});

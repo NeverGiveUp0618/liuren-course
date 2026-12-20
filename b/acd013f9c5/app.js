@@ -625,8 +625,26 @@ var TITLES = { home: '六壬神课', courses: '课程', course: '大六壬通解
                jinsuo: '金锁玉匙', practice: '做题练习', drill: '练习' };
 var ROOTS = { home: 1, courses: 1, qlist: 1, caselist: 1, ref: 1 };
 var pendingFind = null;
+var scrollPos = {};
+function getScrollTop() {
+  return window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || (document.body && document.body.scrollTop) || 0;
+}
+function scrScrollKey(scr) {
+  return (scr === 'home' || scr === 'courses' || scr === 'qlist' || scr === 'caselist' || scr === 'ref' || scr === 'mflist' || scr === 'tjlist' || scr === 'gelist' || scr === 'bflist' || scr === 'xflist' || scr === 'jinsuo' || scr === 'search' || scr === 'extra' || scr === 'xarch') ? scr : '';
+}
+function applyScroll(y) {
+  try { window.scrollTo(0, y || 0); } catch (e) {}
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(function () { try { window.scrollTo(0, y || 0); } catch (e) {} });
+  }
+}
 
-function _apply(scr, id) {
+function _apply(scr, id, isBack) {
+  stopLessonNarration();
+  var prevKey = scrScrollKey(cur.scr);
+  if (prevKey && (cur.scr !== scr || cur.id !== id)) {
+    scrollPos[prevKey] = getScrollTop();
+  }
   if (scr !== 'lesson' && scr !== 'basiclesson') stopLessonReadDelay();
   cur = { scr: scr, id: id };
   $$('.screen').forEach(function (el) { el.classList.remove('active'); });
@@ -639,14 +657,29 @@ function _apply(scr, id) {
   $('#ttl').textContent = TITLES[scr] || '六壬神课';
   RENDER[scr] && RENDER[scr](id);
   if (scr !== 'search') save(K.last, { scr: scr, id: id });
-  if (scr !== 'lesson' && scr !== 'basiclesson') window.scrollTo(0, 0);
+  if (scr !== 'lesson' && scr !== 'basiclesson') {
+    var nextKey = scrScrollKey(scr);
+    if (isBack && nextKey && scrollPos[nextKey] != null) applyScroll(scrollPos[nextKey]);
+    else window.scrollTo(0, 0);
+  }
 }
+/* 笔记位置钩子（易术堂共用 notes.js 用）：存笔记时记下「现在在哪一节」，笔记本里点「回到出处」就能回来。
+ * loc 只放 {scr,id}（站内路由两件套），不放别的，免得以后路由改了存档失效。 */
+window.YGN_HOOK = {
+  loc: function () { return (cur.scr === 'home' || cur.scr === 'search' || cur.scr === 'mynotes' || cur.scr === 'review') ? null : { scr: cur.scr, id: cur.id }; },
+  go: function (l) { if (l && l.scr) show(l.scr, l.id === undefined ? null : l.id); }
+};
 function show(scr, id, find) {
   pendingFind = find || null;
   if (scr === cur.scr && id === cur.id) { if (find) _apply(scr, id); return; }
   for (var k = 0; k <= pos && k < stack.length; k++) {
     if (stack[k].scr === scr && stack[k].id === id) {
-      if (k < pos) { history.go(k - pos); return; }
+      if (k < pos) {
+        var prevKey = scrScrollKey(cur.scr);
+        if (prevKey) scrollPos[prevKey] = getScrollTop();
+        history.go(k - pos);
+        return;
+      }
       break;
     }
   }
@@ -654,7 +687,7 @@ function show(scr, id, find) {
   stack.push({ scr: scr, id: id });
   pos = stack.length - 1;
   history.pushState({ i: pos }, '', '');
-  _apply(scr, id);
+  _apply(scr, id, false);
 }
 window.addEventListener('popstate', function (e) {
   var i = (e.state && typeof e.state.i === 'number') ? e.state.i : 0;
@@ -662,8 +695,9 @@ window.addEventListener('popstate', function (e) {
   if (i < 0) i = 0;
   pos = i;
   var t = stack[i] || { scr: 'home', id: null };
-  _apply(t.scr, t.id);
+  _apply(t.scr, t.id, true);
 });
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
 
 /* ── 起盘台引擎（第2、3课的两个动作） ───────────────────── */
 var Z = '子丑寅卯辰巳午未申酉戌亥'.split('');
@@ -1559,6 +1593,7 @@ function paintBasicLesson(id) {
   if (!l) { body.innerHTML = '<p class="muted">这一课还没写。</p>'; return; }
   $('#ttl').textContent = '初中级第' + l.num + '课';
   body.innerHTML = l.html;
+  addLessonNarration(body, 'basiclesson', id, l.html);
   addBasicOverview(body, l);
   startLessonReadDelay('basiclesson', id, K.basicread);
   addLessonBtn(body, K.basicread, id);
@@ -1615,6 +1650,7 @@ function paintLesson(id) {
   if (!l) { body.innerHTML = '<p class="muted">这一课还没写。</p>'; return; }
   $('#ttl').textContent = '第' + l.num + '课';
   body.innerHTML = l.html;
+  addLessonNarration(body, 'lesson', id, l.html);
   startLessonReadDelay('lesson', id, K.read);
   addLessonBtn(body, K.read, id);
   bindDoc(body);
@@ -1634,6 +1670,101 @@ function paintLesson(id) {
     window.scrollTo(0, (load(K.read, {})[id] || 0) >= 95 ? 0 : ps);
   }
 }
+
+/* 两套课程共用朗读播放器。音频清单由 A100 批任务同步，正文仍以课程内容源为准。 */
+var activeNarration = null, activeNarrationPoll = null, activeNarrationFollow = null;
+var narrationManifestPromise = null, narrationManifestLoadedAt = 0;
+function stopLessonNarration() {
+  if (activeNarrationFollow) activeNarrationFollow.destroy();
+  if (activeNarration) { activeNarration.pause(); activeNarration = null; }
+  if (activeNarrationPoll) { clearTimeout(activeNarrationPoll); activeNarrationPoll = null; }
+}
+function needNarrationManifest(force) {
+  if (!force && window.DATA_LESSON_AUDIO && Date.now() - narrationManifestLoadedAt < 20000) return Promise.resolve(window.DATA_LESSON_AUDIO);
+  if (narrationManifestPromise) return narrationManifestPromise;
+  narrationManifestPromise = new Promise(function (resolve, reject) {
+    var s = document.createElement('script'), timer, finished = false;
+    function done(error) {
+      if (finished) return; finished = true;
+      clearTimeout(timer); s.remove(); narrationManifestPromise = null;
+      if (error) { reject(error); return; }
+      narrationManifestLoadedAt = Date.now(); resolve(window.DATA_LESSON_AUDIO || {});
+    }
+    s.src = 'audio/data-audio.js?t=' + Math.floor(Date.now() / 20000);
+    s.onload = function () { done(); };
+    s.onerror = function () { done(new Error('朗读清单加载失败')); };
+    timer = setTimeout(function () { done(new Error('朗读清单加载超时')); }, 8000);
+    document.head.appendChild(s);
+  });
+  return narrationManifestPromise;
+}
+function addLessonNarration(body, course, id, sourceHTML) {
+  var sourceNodes = [body].concat([].slice.call(body.querySelectorAll('*'))), htmlHash = narrationHTMLHash(sourceHTML || body.innerHTML);
+  var box = document.createElement('aside'), itemKey = course + ':' + id;
+  box.className = 'lesson-narration'; box.setAttribute('aria-label', '本课文本朗读');
+  var title = body.querySelector('h1');
+  if (title) title.insertAdjacentElement('afterend', box); else body.insertBefore(box, body.firstChild);
+  function current() { return box.isConnected && cur.scr === course && cur.id === id; }
+  function retry() {
+    if (!current()) return;
+    needNarrationManifest(true).then(paint).catch(function () {
+      if (!current()) return;
+      box.innerHTML = '<span role="status">朗读音频暂时无法加载。</span> <button type="button" class="btn">重试</button>';
+      box.querySelector('button').onclick = retry;
+    });
+  }
+  function paint(all) {
+    if (!current()) return;
+    var item = all[itemKey];
+    if (!item || item.status !== 'ready') {
+      if (activeNarrationPoll) clearTimeout(activeNarrationPoll);
+      box.innerHTML = '<span role="status">' +
+        ((item && item.status === 'needs_review') ? '朗读正在核对，完成后即可播放。' : '朗读音频正在制作，完成后即可播放。') + '</span>';
+      activeNarrationPoll = setTimeout(retry, 20000); return;
+    }
+    if (box.dataset.src === item.src) return;
+    box.dataset.src = item.src;
+    box.innerHTML = '<audio controls preload="metadata" aria-label="本课朗读音频"></audio>' +
+      '<div class="narration-tools"><label>语速 <select class="narration-speed" aria-label="朗读语速"><option value="0.8">0.8 倍</option><option value="1">1 倍</option><option value="1.2">1.2 倍</option><option value="1.5">1.5 倍</option></select></label>' +
+      '<button type="button" class="btn">回到开头</button><a class="narration-download" download>下载音频</a><span role="status" aria-live="polite">点击播放，可拖动进度；自动记住听到的位置。</span></div>';
+    var audio = box.querySelector('audio'), speed = box.querySelector('.narration-speed');
+    var status = box.querySelector('[role="status"]');
+    var key = 'liuren_narration_' + course + '_' + id + '_' + (item.revision || 'v1'), lastSaved = -5;
+    audio.src = item.src; box.querySelector('.narration-download').href = item.src;
+    var savedSpeed = Number(load('liuren_narration_speed', 1));
+    speed.value = [0.8, 1, 1.2, 1.5].indexOf(savedSpeed) >= 0 ? String(savedSpeed) : '1';
+    audio.playbackRate = Number(speed.value);
+    audio.addEventListener('loadedmetadata', function () {
+      var position = Number(load(key, 0));
+      if (isFinite(position) && position > 0 && position < audio.duration - 2) audio.currentTime = position;
+    });
+    function remember() { if (isFinite(audio.currentTime)) save(key, audio.currentTime); }
+    audio.addEventListener('timeupdate', function () {
+      if (Math.abs(audio.currentTime - lastSaved) >= 5) { remember(); lastSaved = audio.currentTime; }
+    });
+    audio.addEventListener('pause', function () { remember(); status.textContent = '已暂停，可继续播放。'; });
+    audio.addEventListener('ended', function () { save(key, 0); status.textContent = '本课朗读已结束。'; });
+    audio.addEventListener('play', function () {
+      if (activeNarration && activeNarration !== audio) activeNarration.pause();
+      activeNarration = audio; status.textContent = '正在播放本课朗读';
+    });
+    audio.addEventListener('error', function () { status.textContent = '音频加载失败，请检查网络后重新进入本课。'; });
+    speed.onchange = function () { audio.playbackRate = Number(speed.value); save('liuren_narration_speed', Number(speed.value)); };
+    box.querySelector('button').onclick = function () { audio.currentTime = 0; save(key, 0); };
+    if (item.chapters && item.chapters.length > 1) {
+      var label = document.createElement('label'), select = document.createElement('select');
+      label.textContent = '章节 '; select.setAttribute('aria-label', '朗读章节');
+      item.chapters.forEach(function (chapter) { var option = document.createElement('option'); option.value = chapter.start; option.textContent = chapter.title; select.appendChild(option); });
+      label.appendChild(select); box.querySelector('.narration-tools').insertBefore(label, box.querySelector('button'));
+      select.onchange = function () { try { audio.currentTime = Number(select.value); remember(); } catch (e) { status.textContent = '音频正在加载，请稍后选择章节。'; } };
+    }
+    addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHash, current);
+  }
+  box.innerHTML = '<span role="status">正在读取朗读音频…</span>';
+  if (window.DATA_LESSON_AUDIO) paint(window.DATA_LESSON_AUDIO);
+  needNarrationManifest(false).then(paint).catch(function () { if (!box.dataset.src) retry(); });
+}
+window.addEventListener('pagehide', stopLessonNarration);
 
 /* 课程正文按最大的分节标题（h2）折叠。
    标题仍保留原 id；从目录或搜索定位时，会先自动展开所在章节。 */
@@ -2596,3 +2727,210 @@ function addPanDerive(root) {
     if (queue.length && !timer) timer = setTimeout(flush, 30);
   }).observe(document.body, { childList: true, subtree: true });
 })();
+
+/* Timing data is versioned independently of audio and loaded only for this lesson. */
+function narrationHTMLHash(s) {
+  var h = 0;
+  for (var i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16);
+}
+function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHash, current) {
+  if (!item.cues_src) return;
+  if (activeNarrationFollow) activeNarrationFollow.destroy();
+  var destroyed = false, data = null, cueIndex = -1, highlighted = [], activeGroupKey = '', listeners = [];
+  var blockStartMap = new Map(), blockSpanMap = new Map(), clickableEls = [];
+  var following = load('liuren_narration_follow', true) !== false, script, timer, finished = false, lastLongScrollTs = 0;
+  var controls = document.createElement('div'); controls.className = 'narration-follow-tools';
+  controls.innerHTML = '<label><input type="checkbox" class="narration-follow-toggle"> 居中跟随</label><button type="button" class="btn narration-return">回到朗读处</button><span class="narration-follow-status" role="status" aria-live="polite">正在加载文字定位…</span>';
+  box.appendChild(controls);
+  var toggle = controls.querySelector('input'), back = controls.querySelector('button'), note = controls.querySelector('[role=status]');
+  toggle.checked = following; toggle.disabled = true; back.disabled = true;
+  function listen(el, type, fn, options) { el.addEventListener(type, fn, options); listeners.push(function () { el.removeEventListener(type, fn, options); }); }
+  function blockOf(el) {
+    if (!el || el === body) return null;
+    var blk = el.closest ? el.closest('p,li,h1,h2,h3,h4,h5,h6,tr,blockquote,dt,dd') : null;
+    return (blk && body.contains(blk) && !box.contains(blk)) ? blk : el;
+  }
+  function clear() {
+    if (window.CSS && CSS.highlights) CSS.highlights.delete('narration-current');
+    highlighted.forEach(function (el) { el.classList.remove('narration-current-block'); });
+    highlighted = []; activeGroupKey = '';
+  }
+  function clearClickable() {
+    clickableEls.forEach(function (el) { el.classList.remove('narration-clickable'); });
+    clickableEls = []; blockStartMap.clear(); blockSpanMap.clear();
+  }
+  function indexBlocks() {
+    clearClickable();
+    if (!data || !data.cues) return;
+    data.cues.forEach(function (cue) {
+      cue.r.forEach(function (r) {
+        var el = sourceNodes[r[0]];
+        if (!el || !el.isConnected) return;
+        var blk = blockOf(el);
+        if (!blk || !blk.isConnected) return;
+        if (!blockStartMap.has(blk)) {
+          blockStartMap.set(blk, cue.s);
+          blockSpanMap.set(blk, { s: cue.s, e: cue.e });
+          blk.classList.add('narration-clickable');
+          clickableEls.push(blk);
+        } else {
+          var sp = blockSpanMap.get(blk);
+          if (cue.s < sp.s) { sp.s = cue.s; blockStartMap.set(blk, cue.s); }
+          if (cue.e > sp.e) sp.e = cue.e;
+        }
+      });
+    });
+  }
+  function resolveTargets(cue) {
+    var out = [];
+    if (!cue) return out;
+    cue.r.forEach(function (r) {
+      var el = sourceNodes[r[0]];
+      if (!el || !el.isConnected) return;
+      var blk = blockOf(el);
+      if (blk && blk.isConnected && out.indexOf(blk) < 0) out.push(blk);
+    });
+    return out;
+  }
+  function render(cue) {
+    var targets = resolveTargets(cue);
+    var key = targets.length ? targets.map(function (el) { return sourceNodes.indexOf(el); }).join(',') : '';
+    if (key === activeGroupKey && targets.length === highlighted.length) return false;
+    clear();
+    if (!targets.length) return false;
+    targets.forEach(function (el) {
+      if (following) openLessonFold(el);
+      el.classList.add('narration-current-block');
+      highlighted.push(el);
+    });
+    activeGroupKey = key;
+    return true;
+  }
+  function scrollToCenter(progress, force, minDelta) {
+    if (!data || !highlighted.length || !following) return;
+    var first = highlighted[0], last = highlighted[highlighted.length - 1];
+    if (!first || !first.isConnected) return;
+    openLessonFold(first);
+    var fr = first.getBoundingClientRect(), lr = (last && last.isConnected ? last : first).getBoundingClientRect();
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var behavior = reduced ? 'auto' : 'smooth';
+    if (fr.height === 0 && lr.height === 0 && fr.top === 0 && lr.bottom === 0) {
+      if (typeof first.scrollIntoView === 'function') {
+        try { first.scrollIntoView({ block: 'center', behavior: behavior }); }
+        catch (e) { first.scrollIntoView({ block: 'center' }); }
+      }
+      return;
+    }
+    var viewH = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (!viewH) return;
+    var curScroll = getScrollTop();
+    var docH = Math.max(document.documentElement.scrollHeight || 0, document.body.scrollHeight || 0);
+    var maxScroll = Math.max(0, docH - viewH);
+    var groupTop = curScroll + fr.top, groupBottom = curScroll + lr.bottom;
+    var groupH = Math.max(0, groupBottom - groupTop);
+    if (!force && minDelta && groupH <= viewH * 0.78) return;
+    var anchorY;
+    if (groupH <= viewH * 0.78) {
+      anchorY = groupTop + groupH / 2;
+    } else {
+      var p = Math.max(0, Math.min(1, Number(progress) || 0));
+      var pad = Math.min(groupH / 2, viewH * 0.28);
+      anchorY = (groupTop + pad) + p * Math.max(0, groupH - pad * 2);
+    }
+    var target = Math.max(0, Math.min(maxScroll, Math.round(anchorY - viewH / 2)));
+    if (!force && Math.abs(target - curScroll) < (minDelta || 2)) return;
+    try { window.scrollTo({ top: target, behavior: behavior }); }
+    catch (e) { window.scrollTo(0, target); }
+  }
+  function blockProgress(t) {
+    var first = highlighted[0], sp = first && blockSpanMap.get(first);
+    if (!sp || sp.e <= sp.s) return 0;
+    return Math.max(0, Math.min(1, (t - sp.s) / (sp.e - sp.s)));
+  }
+  function sync(force) {
+    if (destroyed || !current() || !data) return;
+    var t = audio.currentTime, cues = data.cues, lo = 0, hi = cues.length;
+    while (lo < hi) { var mid = (lo + hi) >>> 1; if (cues[mid].s <= t) lo = mid + 1; else hi = mid; }
+    var next = lo - 1;
+    if (audio.ended || (next >= 0 && t >= cues[next].e)) next = -1;
+    var changedCue = (next !== cueIndex);
+    if (changedCue || force) {
+      cueIndex = next;
+      var changedBlock = render(next < 0 ? null : cues[next]);
+      if (!audio.paused || force) {
+        if (changedBlock || force) {
+          lastLongScrollTs = Date.now();
+          scrollToCenter(blockProgress(t), !!force, 2);
+        } else if (highlighted.length) {
+          var now = Date.now();
+          if (now - lastLongScrollTs >= 600) {
+            lastLongScrollTs = now;
+            scrollToCenter(blockProgress(t), false, 24);
+          }
+        }
+      }
+    } else if (!audio.paused && following && highlighted.length) {
+      var now2 = Date.now();
+      if (now2 - lastLongScrollTs >= 600) {
+        lastLongScrollTs = now2;
+        scrollToCenter(blockProgress(t), false, 24);
+      }
+    }
+  }
+  function updateNote() { note.textContent = following ? '正文会随朗读自动居中；点任意段落可从该处起读。' : '已暂停跟随，可自由翻看；点任意段落可从该处起读。'; toggle.checked = following; }
+  function resume() { following = true; updateNote(); sync(true); }
+  function manual(event) {
+    if (!data || !following || audio.paused) return;
+    if (event.type === 'keydown' && (!/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key) || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target.tagName) || event.target.isContentEditable)) return;
+    following = false; updateNote();
+  }
+  function onBodyClick(event) {
+    if (destroyed || !current() || !data) return;
+    if (window.getSelection && String(window.getSelection()).trim()) return;
+    var t = event.target;
+    if (!t || box.contains(t)) return;
+    if (t.closest && t.closest('a,button,summary,input,select,textarea,.lesson-narration,.pan-cell,[data-go]')) return;
+    var el = t.nodeType === 1 ? t : t.parentElement;
+    while (el && el !== body) {
+      if (blockStartMap.has(el)) {
+        var start = blockStartMap.get(el);
+        following = true;
+        save('liuren_narration_follow', true);
+        updateNote();
+        try { audio.currentTime = start; } catch (e) {}
+        if (typeof audio.play === 'function') {
+          var p = audio.play();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+        sync(true);
+        return;
+      }
+      el = el.parentElement;
+    }
+  }
+  toggle.onchange = function () { following = toggle.checked; save('liuren_narration_follow', following); updateNote(); if (following) sync(true); };
+  back.onclick = resume;
+  ['timeupdate','seeking','seeked','loadedmetadata','play','pause','ended'].forEach(function (type) { listen(audio, type, function () { sync(type === 'play' || type === 'seeked'); }); });
+  listen(body, 'click', onBodyClick);
+  listen(window, 'wheel', manual, {passive:true}); listen(window, 'touchmove', manual, {passive:true}); listen(window, 'keydown', manual);
+  function finish(error) {
+    if (finished) return; finished = true;
+    clearTimeout(timer); if (script) { script.remove(); script = null; }
+    if (destroyed || !current()) return;
+    var found = window.DATA_NARRATION_CUES && window.DATA_NARRATION_CUES[itemKey + '@' + item.revision];
+    if (error || !found || found.htmlHash !== htmlHash || found.revision !== item.revision || !found.cues || !found.cues.length) {
+      note.textContent = '文字定位暂时不可用，仍可正常收听。'; return;
+    }
+    data = found; indexBlocks(); toggle.disabled = false; back.disabled = false; updateNote(); sync(!audio.paused);
+  }
+  script = document.createElement('script'); script.src = item.cues_src;
+  script.onload = function () { finish(false); }; script.onerror = function () { finish(true); };
+  timer = setTimeout(function () { finish(true); }, 12000); document.head.appendChild(script);
+  var controller = {destroy:function () {
+    if (destroyed) return; destroyed = true; clearTimeout(timer); if (script) script.remove();
+    listeners.forEach(function (off) { off(); }); clear(); clearClickable();
+    if (activeNarrationFollow === controller) activeNarrationFollow = null;
+  }};
+  activeNarrationFollow = controller; return controller;
+}
