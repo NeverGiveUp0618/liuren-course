@@ -2807,7 +2807,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
     activeGroupKey = key;
     return true;
   }
-  function scrollToCenter(progress, force, minDelta) {
+  function scrollToCenter(progress, force, onlyLong, minDelta) {
     if (!data || !highlighted.length || !following) return;
     var first = highlighted[0], last = highlighted[highlighted.length - 1];
     if (!first || !first.isConnected) return;
@@ -2829,7 +2829,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
     var maxScroll = Math.max(0, docH - viewH);
     var groupTop = curScroll + fr.top, groupBottom = curScroll + lr.bottom;
     var groupH = Math.max(0, groupBottom - groupTop);
-    if (!force && minDelta && groupH <= viewH * 0.78) return;
+    if (onlyLong && !force && groupH <= viewH * 0.78) return;
     var anchorY;
     if (groupH <= viewH * 0.78) {
       anchorY = groupTop + groupH / 2;
@@ -2861,12 +2861,12 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
       if (!audio.paused || force) {
         if (changedBlock || force) {
           lastLongScrollTs = Date.now();
-          scrollToCenter(blockProgress(t), !!force, 2);
+          scrollToCenter(blockProgress(t), !!force, false, 2);
         } else if (highlighted.length) {
           var now = Date.now();
           if (now - lastLongScrollTs >= 600) {
             lastLongScrollTs = now;
-            scrollToCenter(blockProgress(t), false, 24);
+            scrollToCenter(blockProgress(t), false, true, 24);
           }
         }
       }
@@ -2874,7 +2874,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
       var now2 = Date.now();
       if (now2 - lastLongScrollTs >= 600) {
         lastLongScrollTs = now2;
-        scrollToCenter(blockProgress(t), false, 24);
+        scrollToCenter(blockProgress(t), false, true, 24);
       }
     }
   }

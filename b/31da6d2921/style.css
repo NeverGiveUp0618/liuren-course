@@ -901,3 +901,33 @@ details.fold>:not(summary){margin-left:12px;margin-right:12px}
 .pq-big{font-family:var(--f-disp);font-size:44px;color:var(--blue)}
 .pq-stage{border-left:4px solid var(--gold)}.pq-stage.done{border-left-color:var(--blue)}.pq-stage.done .pq-n{color:var(--blue);font-weight:700}
 
+
+/* 折叠屏与大屏温和放大适配（约 +10%–14%，保持原布局结构不变） */
+body{font-size:17.5px;line-height:1.85}
+.top h1{font-size:18.5px}
+.back{font-size:15.5px}
+.hero-t{font-size:33px}
+.hero-s{font-size:15px}
+p,li,.card p,.sec p,.q-stem,.opt{font-size:16.5px;line-height:1.85}
+@media(min-width:600px){
+  body{font-size:18.5px}
+  main{padding:18px 24px calc(var(--tabh) + 30px)}
+  p,li,.card p,.sec p,.q-stem,.opt{font-size:17.5px}
+}
+.lesson-narration{margin:18px 0 24px;padding:16px;border:1px solid currentColor;border-radius:12px;background:rgba(128,128,128,.06)}
+.lesson-narration audio{display:block;width:100%;margin:8px 0 12px}
+.narration-tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:14px}
+.narration-tools select{font:inherit;padding:6px;border-radius:6px}
+.narration-tools [role=status]{font-size:12px;opacity:.75;line-height:1.6}
+
+/* Read-along highlights whole paragraphs smoothly (inspired by yangong-beisong) and supports click-to-read. */
+.narration-clickable{cursor:pointer;transition:background-color .18s ease,box-shadow .18s ease;border-radius:6px}
+.narration-clickable:hover{background:rgba(183,137,39,.07)}
+.narration-current-block{background:rgba(242,208,128,.26)!important;box-shadow:-4px 0 0 0 var(--gold,#b78927),0 0 0 4px rgba(242,208,128,.22);border-radius:4px}
+tr.narration-current-block{box-shadow:inset 4px 0 0 0 var(--gold,#b78927)}
+.narration-follow-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.narration-follow-tools label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.narration-follow-toggle{width:18px;height:18px;accent-color:var(--gold)}
+.narration-follow-status{font-size:12px;color:var(--ink3)}
+@media(prefers-reduced-motion:reduce){.narration-current-block{scroll-behavior:auto}}
+.narration-follow-tools .btn{flex:0 0 auto;min-height:40px;width:auto;padding:8px 14px}

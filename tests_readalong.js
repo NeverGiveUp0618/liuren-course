@@ -108,6 +108,18 @@ targetPara.click();
 assert(audio.currentTime!==prevTime,'clicking paragraph seeks audio');
 assert(playCalls>prevPlays,'clicking paragraph starts playback');
 assert(targetPara.classList.contains('narration-current-block'),'clicked paragraph highlighted');
+// Verify real centered scrolling on normal timeupdate paragraph change (non-zero rect).
+Object.defineProperty(doc.documentElement,'scrollHeight',{value:3000,configurable:true});
+Object.defineProperty(window,'innerHeight',{value:800,configurable:true});
+const nextCue=cues.find(c=>c.s>audio.currentTime+25);
+const nextEl=doc.querySelector('#basicLessonBody .narration-clickable:not(.narration-current-block)');
+const origRect=window.Element.prototype.getBoundingClientRect;
+window.Element.prototype.getBoundingClientRect=function(){return {top:900,bottom:960,height:60,left:0,right:400,width:400};};
+const scrollsBefore=scrolls.length;
+audio.currentTime=nextCue.s+.05;audio.dispatchEvent(new window.Event('timeupdate'));
+window.Element.prototype.getBoundingClientRect=origRect;
+assert(scrolls.length>scrollsBefore,'normal playback paragraph change scrolls to center');
+assert.equal(scrolls[scrolls.length-1],530,'scroll target centers paragraph at viewport midpoint');
 const links=doc.querySelectorAll('#basicLessonBody a').length;
 audio.playbackRate=1.5;audio.currentTime=cues[55].s+.1;audio.dispatchEvent(new window.Event('timeupdate'));assert.equal(doc.querySelectorAll('#basicLessonBody a').length,links,'links preserved');
 window.show('lesson','L01');assert(!doc.querySelector('#basicLessonBody .narration-current-block'),'navigation clears highlights');await new Promise(r=>setTimeout(r,30));assert.equal(doc.querySelectorAll('.narration-mini').length,0,'no floating controller in main course');
