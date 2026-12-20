@@ -901,3 +901,36 @@ details.fold>:not(summary){margin-left:12px;margin-right:12px}
 .pq-big{font-family:var(--f-disp);font-size:44px;color:var(--blue)}
 .pq-stage{border-left:4px solid var(--gold)}.pq-stage.done{border-left-color:var(--blue)}.pq-stage.done .pq-n{color:var(--blue);font-weight:700}
 
+
+/* 折叠屏与大屏温和放大适配（约 +10%–14%，保持原布局结构不变） */
+body{font-size:17.5px;line-height:1.85}
+.top h1{font-size:18.5px}
+.back{font-size:15.5px}
+.hero-t{font-size:33px}
+.hero-s{font-size:15px}
+p,li,.card p,.sec p,.q-stem,.opt{font-size:16.5px;line-height:1.85}
+@media(min-width:600px){
+  body{font-size:18.5px}
+  main{padding:18px 24px calc(var(--tabh) + 30px)}
+  p,li,.card p,.sec p,.q-stem,.opt{font-size:17.5px}
+}
+.lesson-narration{margin:12px 0 18px;padding:11px 13px;border:1px solid var(--line,#e2d8c8);border-radius:10px;background:var(--paper,#fbf8f2);font-size:12.5px;line-height:1.45}
+.lesson-narration audio{display:block;width:100%;height:36px;margin:0 0 8px}
+.narration-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;line-height:1.4}
+.narration-tools label{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink2,#555);white-space:nowrap}
+.narration-tools select{font-size:12px;line-height:1.3;height:28px;padding:0 6px;border:1px solid var(--line,#d8cebe);border-radius:6px;background:var(--bg,#fff);color:var(--ink,#222);max-width:170px;text-overflow:ellipsis}
+.narration-tools .btn,.narration-follow-tools .btn{flex:0 0 auto;width:auto;min-height:28px;padding:3px 10px;font-size:12px;line-height:1.3;border:1px solid var(--line,#d8cebe);border-radius:6px;background:var(--surface,#f3ede2);color:var(--ink,#222)}
+.narration-tools .narration-download{font-size:12px;line-height:1.3;padding:4px 6px;color:var(--gold,#8c6614);text-decoration:none;white-space:nowrap}
+.narration-tools .narration-download:hover{text-decoration:underline}
+.narration-tools [role=status]{flex:1 0 100%;font-size:11.5px;color:var(--ink3,#888);opacity:.9;line-height:1.4;margin-top:1px}
+
+/* Read-along highlights whole paragraphs smoothly (inspired by yangong-beisong) and supports click-to-read. */
+.narration-clickable{cursor:pointer;transition:background-color .18s ease,box-shadow .18s ease;border-radius:6px}
+.narration-clickable:hover{background:rgba(183,137,39,.07)}
+.narration-current-block{background:rgba(242,208,128,.26)!important;box-shadow:-4px 0 0 0 var(--gold,#b78927),0 0 0 4px rgba(242,208,128,.22);border-radius:4px}
+tr.narration-current-block{box-shadow:inset 4px 0 0 0 var(--gold,#b78927)}
+.narration-follow-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#e2d8c8);font-size:12.5px;line-height:1.4}
+.narration-follow-tools label{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink2,#555);cursor:pointer;white-space:nowrap}
+.narration-follow-toggle{width:14px;height:14px;margin:0;accent-color:var(--gold)}
+.narration-follow-status{flex:1 1 auto;font-size:11.5px;color:var(--ink3,#888);line-height:1.4}
+@media(prefers-reduced-motion:reduce){.narration-current-block{scroll-behavior:auto}}
