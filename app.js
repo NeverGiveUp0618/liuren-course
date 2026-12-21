@@ -2878,7 +2878,8 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
       }
     }
   }
-  function updateNote() { note.textContent = following ? '正文会随朗读自动居中；点任意段落可从该处起读。' : '已暂停跟随，可自由翻看；点任意段落可从该处起读。'; toggle.checked = following; }
+  function updateNote() { note.textContent = following ? '正文会随朗读自动居中；播放时点任意段落可跳转。' : '已暂停跟随，可自由翻看；播放时点任意段落可跳转。'; toggle.checked = following; }
+  function updatePlayingClass() { body.classList.toggle('narration-playing', !audio.paused && !audio.ended); }
   function resume() { following = true; updateNote(); sync(true); }
   function manual(event) {
     if (!data || !following || audio.paused) return;
@@ -2886,7 +2887,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
     following = false; updateNote();
   }
   function onBodyClick(event) {
-    if (destroyed || !current() || !data) return;
+    if (destroyed || !current() || !data || audio.paused) return;
     if (window.getSelection && String(window.getSelection()).trim()) return;
     var t = event.target;
     if (!t || box.contains(t)) return;
@@ -2899,10 +2900,6 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
         save('liuren_narration_follow', true);
         updateNote();
         try { audio.currentTime = start; } catch (e) {}
-        if (typeof audio.play === 'function') {
-          var p = audio.play();
-          if (p && typeof p.catch === 'function') p.catch(function () {});
-        }
         sync(true);
         return;
       }
@@ -2911,7 +2908,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
   }
   toggle.onchange = function () { following = toggle.checked; save('liuren_narration_follow', following); updateNote(); if (following) sync(true); };
   back.onclick = resume;
-  ['timeupdate','seeking','seeked','loadedmetadata','play','pause','ended'].forEach(function (type) { listen(audio, type, function () { sync(type === 'play' || type === 'seeked'); }); });
+  ['timeupdate','seeking','seeked','loadedmetadata','play','pause','ended'].forEach(function (type) { listen(audio, type, function () { updatePlayingClass(); sync(type === 'play' || type === 'seeked'); }); });
   listen(body, 'click', onBodyClick);
   listen(window, 'wheel', manual, {passive:true}); listen(window, 'touchmove', manual, {passive:true}); listen(window, 'keydown', manual);
   function finish(error) {
@@ -2929,7 +2926,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
   timer = setTimeout(function () { finish(true); }, 12000); document.head.appendChild(script);
   var controller = {destroy:function () {
     if (destroyed) return; destroyed = true; clearTimeout(timer); if (script) script.remove();
-    listeners.forEach(function (off) { off(); }); clear(); clearClickable();
+    listeners.forEach(function (off) { off(); }); clear(); clearClickable(); body.classList.remove('narration-playing');
     if (activeNarrationFollow === controller) activeNarrationFollow = null;
   }};
   activeNarrationFollow = controller; return controller;

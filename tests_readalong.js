@@ -103,10 +103,17 @@ const clickables=doc.querySelectorAll('#basicLessonBody .narration-clickable');
 assert(clickables.length>10,'paragraphs marked clickable');
 const targetPara=[...clickables].find(el=>el.tagName==='P'&&!el.classList.contains('narration-current-block'));
 assert(targetPara,'found another paragraph to click');
-const prevTime=audio.currentTime, prevPlays=playCalls;
+// When audio is paused, clicking a paragraph must NOT start playback or seek.
+mediaPaused=true;
+const pausedTime=audio.currentTime, pausedPlays=playCalls;
 targetPara.click();
-assert(audio.currentTime!==prevTime,'clicking paragraph seeks audio');
-assert(playCalls>prevPlays,'clicking paragraph starts playback');
+assert.equal(audio.currentTime,pausedTime,'clicking paragraph while paused does not seek');
+assert.equal(playCalls,pausedPlays,'clicking paragraph while paused does not start playback');
+// When audio is playing, clicking a paragraph seeks to that paragraph.
+mediaPaused=false;
+const prevTime=audio.currentTime;
+targetPara.click();
+assert(audio.currentTime!==prevTime,'clicking paragraph while playing seeks audio');
 assert(targetPara.classList.contains('narration-current-block'),'clicked paragraph highlighted');
 // Verify real centered scrolling on normal timeupdate paragraph change (non-zero rect).
 Object.defineProperty(doc.documentElement,'scrollHeight',{value:3000,configurable:true});
