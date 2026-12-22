@@ -949,6 +949,77 @@ def write_bodies(kind, items, key, chunk_of):
     return len(chunks), total
 
 
+def build_selftest(lessons, basic_lessons, plan):
+    """章末题（content/题目/）+ 章节精练细题（content/精练题库/）。
+    通解 25 课（L01–L25）与初中级 20 课（B01–B20）分开存放、统一打包进 data/data-st.js。
+    章末题嵌在每课课文末尾；精练细题与章末题合并进「练 → 章节练习」。"""
+    import random
+    part_by_num = {p['num']: p['part'] for p in plan}
+    qd = os.path.join(SRC, '题目')
+    fqd = os.path.join(SRC, '精练题库')
+    chs = []
+
+    def pack(src_path, ch_id, salt):
+        if not os.path.exists(src_path):
+            return []
+        raw = json.loads(read(src_path))
+        out = []
+        for k, x in enumerate(raw):
+            if x.get('disabled'):
+                continue
+            rnd = random.Random('%s-%s-%d' % (ch_id, salt, k))
+            others = list(x['w'])
+            rnd.shuffle(others)
+            pos = (k + sum(ord(ch) for ch in ch_id)) % 4
+            opts = others[:pos] + [x['a']] + others[pos:]
+            sec = re.sub(r'^#+\s*', '', x['sec']).replace('**', '').strip()
+            out.append({'q': x['q'], 'opts': opts, 'ans': pos, 'exp': x['e'], 'sec': sec, 't': x['t']})
+        return out
+
+    # 1) 通解 25 课
+    main_files = {}
+    for fn in sorted(os.listdir(SRC)):
+        m = re.match(r'^(\d\d)-(.+)\.md$', fn)
+        if m and m.group(1) != '00' and int(m.group(1)) < 80:
+            main_files['L' + m.group(1)] = fn[:-3]
+    for l in lessons:
+        stem = main_files.get(l['id'])
+        if not stem:
+            continue
+        qs = pack(os.path.join(qd, '通解', stem + '.json'), l['id'], 'end')
+        fine = pack(os.path.join(fqd, '通解', stem + '.json'), l['id'], 'fine')
+        if qs or fine:
+            chs.append({
+                'id': l['id'], 'num': l['num'], 'course': 'main', 'courseName': '大六壬通解课程',
+                'part': part_by_num.get(l['num'], '大六壬通解'),
+                'title': '第%d课 · %s' % (l['num'], l['short']),
+                'qs': qs, 'fine': fine,
+            })
+
+    # 2) 初中级 20 课
+    basic_files = {}
+    if os.path.isdir(BASIC_SRC):
+        for fn in sorted(os.listdir(BASIC_SRC)):
+            m = re.match(r'^B(\d\d)-(.+)\.md$', fn)
+            if m:
+                basic_files['B' + m.group(1)] = fn[:-3]
+    for l in basic_lessons:
+        stem = basic_files.get(l['id'])
+        if not stem:
+            continue
+        qs = pack(os.path.join(qd, '初中级', stem + '.json'), l['id'], 'end')
+        fine = pack(os.path.join(fqd, '初中级', stem + '.json'), l['id'], 'fine')
+        if qs or fine:
+            chs.append({
+                'id': l['id'], 'num': l['num'], 'course': 'basic', 'courseName': '大六壬初中级课程',
+                'part': l.get('part') or '初中级课程',
+                'title': '第%d课 · %s' % (l['num'], l['short']),
+                'qs': qs, 'fine': fine,
+            })
+
+    return {'chapters': chs}
+
+
 def stamp_assets():
     """⚠️ 2026-10-22：微信 X5 无视 ?v=、按路径缓存——用户在微信里看到的整页都是旧版。
     把样式、脚本、数据包复制进 b/<内容哈希>/，index.html 改指过去：内容一变路径就变，X5 只能拿新的。
@@ -1075,6 +1146,11 @@ def main():
     tjitems = build_tongjie()
     counts['tongjie'] = len(tjitems)
     tjsearch = [{'id': x['id'], 'text': x.pop('search_text')} for x in tjitems]
+    st = build_selftest(lessons, basic_lessons, plan)
+    counts['stChapters'] = len(st['chapters'])
+    counts['stEndQuestions'] = sum(len(c['qs']) for c in st['chapters'])
+    counts['stFineQuestions'] = sum(len(c['fine']) for c in st['chapters'])
+    counts['stQuestions'] = counts['stEndQuestions'] + counts['stFineQuestions']
     meta['counts'] = counts
     qnames = [c['name'] for c in qcats]
     nq, sq = write_bodies('q', qitems, 'n', lambda it: qnames.index(it['cat']))
@@ -1097,6 +1173,9 @@ def main():
     s14 = write_js('data-basic-ref.js', 'DATA_BASIC_REF', basic_ref)
     s15 = write_js('data-review.js', 'DATA_REVIEW', review)
     s16 = write_js('data-mindmap.js', 'DATA_MINDMAP', build_mindmap())
+    s17 = write_js('data-st.js', 'DATA_ST', st)
+    print('  章节题库 %d 章 / %d 题（章末 %d + 精练 %d，data-st.js %.1f KB）'
+          % (counts['stChapters'], counts['stQuestions'], counts['stEndQuestions'], counts['stFineQuestions'], s17 / 1024))
     print('  复习卡 %d 张（通解 %d／初中级 %d）' % (len(review), sum(1 for x in review if x['kind'] == 'main'), sum(1 for x in review if x['kind'] == 'basic')))
     print('  课 %d / 计划 %d　式盘 %d　出处 %d　速查表 %d'
           % (counts['lesson'], counts['planned'], counts['pan'], counts['cite'], counts['ref']))

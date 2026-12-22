@@ -153,7 +153,7 @@ console.log('\n== 首页分组 ==');
   homeFolds[0].querySelector('summary').click();
   ok(!homeFolds[0].open, '首页再次点击最大标题可以收起');
   const items = $$('.menu .mi');
-  ok(items.length === 13, `入口 13 项一个不少（含 2026-11-06 新增「做题练习」）（实得 ${items.length}；两套课程收进一个课程总入口）`);
+  ok(items.length === 14, `入口 14 项一个不少（含章节练习与做题练习）（实得 ${items.length}；两套课程收进一个课程总入口）`);
   ok(!$('[data-go="train"]') && !$('#s-train'), '旧版综合训练、起课练习已删干净（2026-11-06 起新的「做题练习」是 practice/drill 两屏，重新开发）');
   // ⚠️ 每一项都必须落在某个组下面——漏在组外的项在界面上会显得没头没尾
   const orphan = items.filter(el => !el.closest('details.navgrp')).length;

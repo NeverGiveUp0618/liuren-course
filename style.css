@@ -935,3 +935,30 @@ tr.narration-current-block{box-shadow:inset 4px 0 0 0 var(--gold,#b78927)}
 .narration-follow-toggle{width:14px;height:14px;margin:0;accent-color:var(--gold)}
 .narration-follow-status{flex:1 1 auto;font-size:11.5px;color:var(--ink3,#888);line-height:1.4}
 @media(prefers-reduced-motion:reduce){.narration-current-block{scroll-behavior:auto}}
+
+/* ── 章节练习 / 章末内嵌题 / 错题本 / 报告（参考盲派八字） ── */
+:root{--st-ok:#2E7D52;--st-no:#C0392B}
+.card.tap{cursor:pointer;transition:transform .12s,box-shadow .12s}
+.card.tap:active{transform:scale(.985)}
+.st-tabs{display:flex;gap:8px;margin:10px 0 12px}
+.st-tabs button{flex:1;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink2);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.st-tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.st-lvh{font-size:15px;margin:18px 2px 8px;color:var(--blue);letter-spacing:.04em;font-weight:700}
+.st-lvh:first-child{margin-top:4px}
+.st-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;line-height:1.4;background:var(--blue-s);color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 28%,transparent);white-space:nowrap}
+.st-pill.g{background:transparent;border-color:var(--line);color:var(--ink3)}
+.st-pill.ok{background:color-mix(in srgb,var(--paper) 82%,var(--st-ok) 18%);color:var(--st-ok);border-color:color-mix(in srgb,var(--st-ok) 35%,transparent)}
+.stopt{display:block;width:100%;text-align:left;white-space:normal;line-height:1.68;margin:0 0 9px;padding:12px 14px;font-size:14.5px;border-radius:8px;box-sizing:border-box}
+.stopt.stok{border-color:var(--st-ok);background:color-mix(in srgb,var(--paper) 80%,var(--st-ok) 20%);color:var(--ink)}
+.stopt.stno{border-color:var(--st-no);background:color-mix(in srgb,var(--paper) 82%,var(--st-no) 18%);color:var(--ink)}
+.st-hist{margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.st-hist-item{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.6}
+.st-hist-item:first-child{border-top:none;padding-top:2px}
+.st-hist-item:last-child{padding-bottom:2px}
+.st-hist-tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11.5px;margin-right:6px;font-weight:600}
+.st-hist-tag.ok{background:color-mix(in srgb,var(--paper) 80%,var(--st-ok) 20%);color:var(--st-ok)}
+.st-hist-tag.no{background:color-mix(in srgb,var(--paper) 82%,var(--st-no) 18%);color:var(--st-no)}
+.st-hist-tag.sk{background:var(--surface);color:var(--ink3)}
+#chSt{margin-top:22px}
+#chSt .card{margin:10px 0}
+.st-toast{position:fixed;left:50%;bottom:calc(var(--tabh,56px) + 18px);transform:translateX(-50%);background:rgba(25,28,40,.92);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;z-index:999;pointer-events:none;max-width:min(340px,90vw);text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.22)}
