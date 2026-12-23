@@ -11,7 +11,10 @@ var K = {
   counts: 'liuren_course_counts', theme: 'liuren_course_theme',
   progopen: 'liuren_course_progopen',
   qseen: 'liuren_course_qseen', qopen: 'liuren_course_qopen',
-  mfseen: 'liuren_course_mfseen', tjseen: 'liuren_course_tjseen'
+  mfseen: 'liuren_course_mfseen', tjseen: 'liuren_course_tjseen',
+  st: 'liuren_course_st', stseen: 'liuren_course_st_seen',
+  stsess: 'liuren_course_st_sess', wrong: 'liuren_course_wrong',
+  wrongsess: 'liuren_course_wrong_sess', sttab: 'liuren_course_st_tab'
 };
 // ⚠️ 这个项目原本没有 esc——课例的标题/占类是从 md 抄来的纯文本，
 //    但插进 innerHTML 前照样得转义，别图省事直接拼。
@@ -597,6 +600,27 @@ function needTongjieSearch() {
   });
   return _tongjieSearchLoading;
 }
+var _stLoading = null;
+function needSt() {
+  if (window.DATA_ST) return Promise.resolve(window.DATA_ST);
+  if (_stLoading) return _stLoading;
+  _stLoading = new Promise(function (res, rej) {
+    var el = document.createElement('script');
+    var retried = false;
+    el.src = ASSET + 'data/data-st.js?v=' + VER;
+    el.onload = function () { res(window.DATA_ST); };
+    el.onerror = function () {
+      if (!retried && ASSET) {
+        retried = true;
+        el.src = 'data/data-st.js?v=' + VER + '&fallback=1';
+        return;
+      }
+      _stLoading = null; rej(new Error('章节题库加载失败'));
+    };
+    document.head.appendChild(el);
+  });
+  return _stLoading;
+}
 function lessonById(id) {
   var a = window.DATA_COURSE || [];
   for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i];
@@ -622,14 +646,22 @@ var TITLES = { home: '六壬神课', courses: '课程', course: '大六壬通解
                tjlist: '大六壬通解案例库', tongjie: '通解案例',
                gelist: '格局详解', ge: '格局',
                bflist: '毕法赋', bifa: '毕法', xflist: '象法速查', extra: '附篇', xarch: '附篇',
-               jinsuo: '金锁玉匙', practice: '做题练习', drill: '练习' };
-var ROOTS = { home: 1, courses: 1, qlist: 1, caselist: 1, ref: 1 };
+               jinsuo: '金锁玉匙', practice: '做题练习', drill: '练习',
+               st: '章节练习', streport: '章节练习报告' };
+var ROOTS = { home: 1, courses: 1, st: 1, qlist: 1, caselist: 1, ref: 1 };
 var pendingFind = null;
 var scrollPos = {};
+var pendingRestoreScroll = null;
+function sameId(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return false; }
+}
 function getScrollTop() {
   return window.scrollY || window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || (document.body && document.body.scrollTop) || 0;
 }
-function scrScrollKey(scr) {
+function scrScrollKey(scr, id) {
+  if (scr === 'st') return id == null ? 'st:list' : '';
   return (scr === 'home' || scr === 'courses' || scr === 'qlist' || scr === 'caselist' || scr === 'ref' || scr === 'mflist' || scr === 'tjlist' || scr === 'gelist' || scr === 'bflist' || scr === 'xflist' || scr === 'jinsuo' || scr === 'search' || scr === 'extra' || scr === 'xarch') ? scr : '';
 }
 function applyScroll(y) {
@@ -641,8 +673,8 @@ function applyScroll(y) {
 
 function _apply(scr, id, isBack) {
   stopLessonNarration();
-  var prevKey = scrScrollKey(cur.scr);
-  if (prevKey && (cur.scr !== scr || cur.id !== id)) {
+  var prevKey = scrScrollKey(cur.scr, cur.id);
+  if (prevKey && (cur.scr !== scr || !sameId(cur.id, id))) {
     scrollPos[prevKey] = getScrollTop();
   }
   if (scr !== 'lesson' && scr !== 'basiclesson') stopLessonReadDelay();
@@ -650,15 +682,23 @@ function _apply(scr, id, isBack) {
   $$('.screen').forEach(function (el) { el.classList.remove('active'); });
   var el = $('#s-' + scr);
   if (el) el.classList.add('active');
-  $('#btnBack').classList.toggle('on', !ROOTS[scr]);
-  $$('.tabbar button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === scr); });
+  $('#btnBack').classList.toggle('on', !(ROOTS[scr] && id == null));
+  var tabMap = {
+    course: 'courses', basiccourse: 'courses', lesson: 'courses', basiclesson: 'courses',
+    practice: 'st', drill: 'st', streport: 'st', lab: 'st',
+    mflist: 'caselist', mufu: 'caselist', tjlist: 'caselist', tongjie: 'caselist', qlist: 'caselist', quiz: 'caselist',
+    xflist: 'ref', gelist: 'ref', ge: 'ref', jinsuo: 'ref', bflist: 'ref', bifa: 'ref'
+  };
+  var activeTab = tabMap[scr] || scr;
+  $$('.tabbar button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === activeTab); });
   $('#fabToc').classList.toggle('on', scr === 'lesson' || scr === 'basiclesson');
   $('#tocMask').classList.remove('on');
   $('#ttl').textContent = TITLES[scr] || '六壬神课';
+  var nextKey = scrScrollKey(scr, id);
+  pendingRestoreScroll = (isBack && nextKey && scrollPos[nextKey] != null) ? { key: nextKey, y: scrollPos[nextKey] } : null;
   RENDER[scr] && RENDER[scr](id);
   if (scr !== 'search') save(K.last, { scr: scr, id: id });
   if (scr !== 'lesson' && scr !== 'basiclesson') {
-    var nextKey = scrScrollKey(scr);
     if (isBack && nextKey && scrollPos[nextKey] != null) applyScroll(scrollPos[nextKey]);
     else window.scrollTo(0, 0);
   }
@@ -671,11 +711,11 @@ window.YGN_HOOK = {
 };
 function show(scr, id, find) {
   pendingFind = find || null;
-  if (scr === cur.scr && id === cur.id) { if (find) _apply(scr, id); return; }
+  if (scr === cur.scr && sameId(id, cur.id)) { if (find) _apply(scr, id); return; }
   for (var k = 0; k <= pos && k < stack.length; k++) {
-    if (stack[k].scr === scr && stack[k].id === id) {
+    if (stack[k].scr === scr && sameId(stack[k].id, id)) {
       if (k < pos) {
-        var prevKey = scrScrollKey(cur.scr);
+        var prevKey = scrScrollKey(cur.scr, cur.id);
         if (prevKey) scrollPos[prevKey] = getScrollTop();
         history.go(k - pos);
         return;
@@ -744,9 +784,11 @@ var RENDER = {};
 
 RENDER.home = function () {
   var c = M.counts || {};
-  $('#hLesson').textContent = (c.lesson || 0) + (c.basicLesson || 0);
-  $('#hPlan').textContent = (c.planned || 0) + (c.basicLesson || 0);
-  $('#hPan').textContent = (c.pan || 0) + (c.basicPan || 0);
+  var hl = $('#hLesson'); if (hl) hl.textContent = (c.lesson || 0) + (c.basicLesson || 0);
+  var hp = $('#hPlan'); if (hp) hp.textContent = (c.planned || 0) + (c.basicLesson || 0);
+  var hpan = $('#hPan'); if (hpan) hpan.textContent = (c.pan || 0) + (c.basicPan || 0);
+  var hstq = $('#hStQ'); if (hstq) hstq.textContent = c.stQuestions || '—';
+  var hcases = $('#hCases'); if (hcases) hcases.textContent = (c.mufu || 0) + (c.tongjie || 0);
   $('#buildInfo').textContent = '内容更新于 ' + (M.built || '');
   var mr = $('#mRef'); if (mr) mr.textContent = c.ref || '—';   // ⚠️ 分母读 counts，别写死
   var mbr = $('#mBasicRef'); if (mbr) mbr.textContent = c.basicRef || '—';
@@ -761,6 +803,8 @@ RENDER.home = function () {
   var mb = $('#mBifa'); if (mb) mb.textContent = c.bifa || '—';
   var mx = $('#mXf'); if (mx) mx.textContent = c.xf || '—';
   var mj = $('#mJs'); if (mj) mj.textContent = c.jinsuo ? (c.jinsuo + '＋' + (c.jinsuob || 0)) : '—';
+  var msc = $('#mStCh'); if (msc) msc.textContent = c.stChapters || '—';
+  var msq = $('#mStQ'); if (msq) msq.textContent = c.stQuestions || '—';
   var read = load(K.read, {}), done = 0;
   (M.list || []).forEach(function (l) { if ((read[l.id] || 0) >= 90) done++; });
   var total = (M.list || []).length || 1;
@@ -797,7 +841,8 @@ RENDER.home = function () {
     if (b) b.onclick = function () { show('lesson', last.id); };
   } else box.innerHTML = '';
   save(K.counts, { lesson: c.lesson, planned: c.planned, done: done,
-                   quiz: c.quiz || 0, qseen: Object.keys(load(K.qseen, {})).length });
+                   quiz: c.quiz || 0, qseen: Object.keys(load(K.qseen, {})).length,
+                   stChapters: c.stChapters || 0, stQuestions: c.stQuestions || 0 });
 };
 
 
@@ -1597,6 +1642,7 @@ function paintBasicLesson(id) {
   addBasicOverview(body, l);
   startLessonReadDelay('basiclesson', id, K.basicread);
   addLessonBtn(body, K.basicread, id);
+  mountChapterSt(body, id);
   bindDoc(body); foldLessonSections(body); buildStickyPan(body); buildToc(l);
   list.forEach(function (x, i) { if (x.id === id) k = i; });
   $('#prevB').disabled = k <= 0; $('#nextB').disabled = k < 0 || k >= list.length - 1;
@@ -1653,6 +1699,7 @@ function paintLesson(id) {
   addLessonNarration(body, 'lesson', id, l.html);
   startLessonReadDelay('lesson', id, K.read);
   addLessonBtn(body, K.read, id);
+  mountChapterSt(body, id);
   bindDoc(body);
   foldLessonSections(body);
   buildStickyPan(body);
@@ -1758,7 +1805,7 @@ function addLessonNarration(body, course, id, sourceHTML) {
       label.appendChild(select); box.querySelector('.narration-tools').insertBefore(label, box.querySelector('button'));
       select.onchange = function () { try { audio.currentTime = Number(select.value); remember(); } catch (e) { status.textContent = '音频正在加载，请稍后选择章节。'; } };
     }
-    addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, current);
+    addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHash, current);
   }
   box.innerHTML = '<span role="status">正在读取朗读音频…</span>';
   if (window.DATA_LESSON_AUDIO) paint(window.DATA_LESSON_AUDIO);
@@ -2593,7 +2640,7 @@ $('#fabToc').onclick = function () {
   $('#tocMask').classList.add('on');
 };
 $('#tocMask').onclick = function (e) { if (e.target === $('#tocMask')) $('#tocMask').classList.remove('on'); };
-$$('.mi[data-go]').forEach(function (b) {
+$$('.mi[data-go], .mode[data-go], .hcard[data-go], .tool-card[data-go], .rq-pill[data-go]').forEach(function (b) {
   // data-id 供「附篇」用——同一个 extra 屏要靠 id 分辨是源流还是八要素
   b.onclick = function () { show(b.dataset.go, b.dataset.id || null); };
 });
@@ -2734,67 +2781,119 @@ function narrationHTMLHash(s) {
   for (var i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(16);
 }
-function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, current) {
+function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHash, current) {
   if (!item.cues_src) return;
   if (activeNarrationFollow) activeNarrationFollow.destroy();
-  var destroyed = false, data = null, cueIndex = -1, highlighted = [], activeRange = null, listeners = [], rangesCache = new WeakMap();
-  var following = load('liuren_narration_follow', true) !== false, script, timer, finished = false;
+  var destroyed = false, data = null, cueIndex = -1, highlighted = [], activeGroupKey = '', listeners = [];
+  var blockStartMap = new Map(), blockSpanMap = new Map(), clickableEls = [];
+  var following = load('liuren_narration_follow', true) !== false, script, timer, finished = false, lastLongScrollTs = 0;
   var controls = document.createElement('div'); controls.className = 'narration-follow-tools';
-  controls.innerHTML = '<label><input type="checkbox" class="narration-follow-toggle"> 跟随正文</label><button type="button" class="btn narration-return">回到朗读处</button><span class="narration-follow-status" role="status" aria-live="polite">正在加载文字定位…</span>';
+  controls.innerHTML = '<label><input type="checkbox" class="narration-follow-toggle"> 居中跟随</label><button type="button" class="btn narration-return">回到朗读处</button><span class="narration-follow-status" role="status" aria-live="polite">正在加载文字定位…</span>';
   box.appendChild(controls);
   var toggle = controls.querySelector('input'), back = controls.querySelector('button'), note = controls.querySelector('[role=status]');
   toggle.checked = following; toggle.disabled = true; back.disabled = true;
   function listen(el, type, fn, options) { el.addEventListener(type, fn, options); listeners.push(function () { el.removeEventListener(type, fn, options); }); }
+  function blockOf(el) {
+    if (!el || el === body) return null;
+    var blk = el.closest ? el.closest('p,li,h1,h2,h3,h4,h5,h6,tr,blockquote,dt,dd') : null;
+    return (blk && body.contains(blk) && !box.contains(blk)) ? blk : el;
+  }
   function clear() {
     if (window.CSS && CSS.highlights) CSS.highlights.delete('narration-current');
-    highlighted.forEach(function (el) { el.classList.remove('narration-current-block'); }); highlighted = []; activeRange = null;
+    highlighted.forEach(function (el) { el.classList.remove('narration-current-block'); });
+    highlighted = []; activeGroupKey = '';
   }
-  function points(el) {
-    var text = el.textContent, cached = rangesCache.get(el);
-    if (cached && cached.text === text) return cached.points;
-    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n, out = [];
-    while ((n = walker.nextNode())) {
-      var offset = 0;
-      Array.from(n.data).forEach(function (ch) {
-        Array.from(ch.normalize('NFKC')).forEach(function (c) {
-          if (/[\p{L}\p{N}]/u.test(c)) out.push({node:n, start:offset, end:offset + ch.length});
-        });
-        offset += ch.length;
+  function clearClickable() {
+    clickableEls.forEach(function (el) { el.classList.remove('narration-clickable'); });
+    clickableEls = []; blockStartMap.clear(); blockSpanMap.clear();
+  }
+  function indexBlocks() {
+    clearClickable();
+    if (!data || !data.cues) return;
+    data.cues.forEach(function (cue) {
+      cue.r.forEach(function (r) {
+        var el = sourceNodes[r[0]];
+        if (!el || !el.isConnected) return;
+        var blk = blockOf(el);
+        if (!blk || !blk.isConnected) return;
+        if (!blockStartMap.has(blk)) {
+          blockStartMap.set(blk, cue.s);
+          blockSpanMap.set(blk, { s: cue.s, e: cue.e });
+          blk.classList.add('narration-clickable');
+          clickableEls.push(blk);
+        } else {
+          var sp = blockSpanMap.get(blk);
+          if (cue.s < sp.s) { sp.s = cue.s; blockStartMap.set(blk, cue.s); }
+          if (cue.e > sp.e) sp.e = cue.e;
+        }
       });
-    }
-    rangesCache.set(el, {text:text, points:out}); return out;
+    });
+  }
+  function resolveTargets(cue) {
+    var out = [];
+    if (!cue) return out;
+    cue.r.forEach(function (r) {
+      var el = sourceNodes[r[0]];
+      if (!el || !el.isConnected) return;
+      var blk = blockOf(el);
+      if (blk && blk.isConnected && out.indexOf(blk) < 0) out.push(blk);
+    });
+    return out;
   }
   function render(cue) {
-    clear(); if (!cue) return null;
-    var ranges = [], target = null;
-    cue.r.forEach(function (r) {
-      var el = sourceNodes[r[0]]; if (!el || !el.isConnected) return;
-      if (!target) target = el;
+    var targets = resolveTargets(cue);
+    var key = targets.length ? targets.map(function (el) { return sourceNodes.indexOf(el); }).join(',') : '';
+    if (key === activeGroupKey && targets.length === highlighted.length) return false;
+    clear();
+    if (!targets.length) return false;
+    targets.forEach(function (el) {
       if (following) openLessonFold(el);
-      if (r[2] <= r[1]) el.classList.add('narration-current-block');
-      var ps = points(el), a = ps[r[1]], b = ps[r[2] - 1];
-      if (a && b) {
-        var range = document.createRange(); range.setStart(a.node, a.start); range.setEnd(b.node, b.end); ranges.push(range);
-      }
-      if (highlighted.indexOf(el) < 0) highlighted.push(el);
+      el.classList.add('narration-current-block');
+      highlighted.push(el);
     });
-    activeRange = ranges[0] || null;
-    if (window.CSS && CSS.highlights && typeof Highlight === 'function' && ranges.length) {
-      var highlight = new Highlight(); ranges.forEach(function (r) { highlight.add(r); }); CSS.highlights.set('narration-current', highlight);
-    } else highlighted.forEach(function (el) { el.classList.add('narration-current-block'); });
-    return target;
+    activeGroupKey = key;
+    return true;
   }
-  function scrollToCue(force) {
-    if (!data || cueIndex < 0 || !following) return;
-    var cue = data.cues[cueIndex], el = cue && sourceNodes[cue.r[0][0]];
-    if (!el || !el.isConnected) return;
-    openLessonFold(el);
-    var rect = activeRange && activeRange.getBoundingClientRect ? activeRange.getBoundingClientRect() : el.getBoundingClientRect(), height = window.innerHeight;
-    if (!rect.height) rect = el.getBoundingClientRect();
-    if (force || rect.top < 100 || rect.top > height * .65 || rect.bottom > height - 130) {
-      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({top:Math.max(0, getScrollTop() + rect.top - height * .36), behavior:reduced ? 'auto' : 'smooth'});
+  function scrollToCenter(progress, force, onlyLong, minDelta) {
+    if (!data || !highlighted.length || !following) return;
+    var first = highlighted[0], last = highlighted[highlighted.length - 1];
+    if (!first || !first.isConnected) return;
+    openLessonFold(first);
+    var fr = first.getBoundingClientRect(), lr = (last && last.isConnected ? last : first).getBoundingClientRect();
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var behavior = reduced ? 'auto' : 'smooth';
+    if (fr.height === 0 && lr.height === 0 && fr.top === 0 && lr.bottom === 0) {
+      if (typeof first.scrollIntoView === 'function') {
+        try { first.scrollIntoView({ block: 'center', behavior: behavior }); }
+        catch (e) { first.scrollIntoView({ block: 'center' }); }
+      }
+      return;
     }
+    var viewH = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (!viewH) return;
+    var curScroll = getScrollTop();
+    var docH = Math.max(document.documentElement.scrollHeight || 0, document.body.scrollHeight || 0);
+    var maxScroll = Math.max(0, docH - viewH);
+    var groupTop = curScroll + fr.top, groupBottom = curScroll + lr.bottom;
+    var groupH = Math.max(0, groupBottom - groupTop);
+    if (onlyLong && !force && groupH <= viewH * 0.78) return;
+    var anchorY;
+    if (groupH <= viewH * 0.78) {
+      anchorY = groupTop + groupH / 2;
+    } else {
+      var p = Math.max(0, Math.min(1, Number(progress) || 0));
+      var pad = Math.min(groupH / 2, viewH * 0.28);
+      anchorY = (groupTop + pad) + p * Math.max(0, groupH - pad * 2);
+    }
+    var target = Math.max(0, Math.min(maxScroll, Math.round(anchorY - viewH / 2)));
+    if (!force && Math.abs(target - curScroll) < (minDelta || 2)) return;
+    try { window.scrollTo({ top: target, behavior: behavior }); }
+    catch (e) { window.scrollTo(0, target); }
+  }
+  function blockProgress(t) {
+    var first = highlighted[0], sp = first && blockSpanMap.get(first);
+    if (!sp || sp.e <= sp.s) return 0;
+    return Math.max(0, Math.min(1, (t - sp.s) / (sp.e - sp.s)));
   }
   function sync(force) {
     if (destroyed || !current() || !data) return;
@@ -2802,18 +2901,62 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
     while (lo < hi) { var mid = (lo + hi) >>> 1; if (cues[mid].s <= t) lo = mid + 1; else hi = mid; }
     var next = lo - 1;
     if (audio.ended || (next >= 0 && t >= cues[next].e)) next = -1;
-    if (next !== cueIndex || force) { cueIndex = next; render(next < 0 ? null : cues[next]); if (!audio.paused || force) scrollToCue(!!force); }
+    var changedCue = (next !== cueIndex);
+    if (changedCue || force) {
+      cueIndex = next;
+      var changedBlock = render(next < 0 ? null : cues[next]);
+      if (!audio.paused || force) {
+        if (changedBlock || force) {
+          lastLongScrollTs = Date.now();
+          scrollToCenter(blockProgress(t), !!force, false, 2);
+        } else if (highlighted.length) {
+          var now = Date.now();
+          if (now - lastLongScrollTs >= 600) {
+            lastLongScrollTs = now;
+            scrollToCenter(blockProgress(t), false, true, 24);
+          }
+        }
+      }
+    } else if (!audio.paused && following && highlighted.length) {
+      var now2 = Date.now();
+      if (now2 - lastLongScrollTs >= 600) {
+        lastLongScrollTs = now2;
+        scrollToCenter(blockProgress(t), false, true, 24);
+      }
+    }
   }
-  function updateNote() { note.textContent = following ? '正文会随朗读自动定位。' : '已暂停跟随，可自由翻看正文。'; toggle.checked = following; }
+  function updateNote() { note.textContent = following ? '正文会随朗读自动居中；播放时点任意段落可跳转。' : '已暂停跟随，可自由翻看；播放时点任意段落可跳转。'; toggle.checked = following; }
+  function updatePlayingClass() { body.classList.toggle('narration-playing', !audio.paused && !audio.ended); }
   function resume() { following = true; updateNote(); sync(true); }
   function manual(event) {
     if (!data || !following || audio.paused) return;
     if (event.type === 'keydown' && (!/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key) || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(event.target.tagName) || event.target.isContentEditable)) return;
     following = false; updateNote();
   }
+  function onBodyClick(event) {
+    if (destroyed || !current() || !data || audio.paused) return;
+    if (window.getSelection && String(window.getSelection()).trim()) return;
+    var t = event.target;
+    if (!t || box.contains(t)) return;
+    if (t.closest && t.closest('a,button,summary,input,select,textarea,.lesson-narration,.pan-cell,[data-go]')) return;
+    var el = t.nodeType === 1 ? t : t.parentElement;
+    while (el && el !== body) {
+      if (blockStartMap.has(el)) {
+        var start = blockStartMap.get(el);
+        following = true;
+        save('liuren_narration_follow', true);
+        updateNote();
+        try { audio.currentTime = start; } catch (e) {}
+        sync(true);
+        return;
+      }
+      el = el.parentElement;
+    }
+  }
   toggle.onchange = function () { following = toggle.checked; save('liuren_narration_follow', following); updateNote(); if (following) sync(true); };
   back.onclick = resume;
-  ['timeupdate','seeking','seeked','loadedmetadata','play','pause','ended'].forEach(function (type) { listen(audio, type, function () { sync(type === 'play' || type === 'seeked'); }); });
+  ['timeupdate','seeking','seeked','loadedmetadata','play','pause','ended'].forEach(function (type) { listen(audio, type, function () { updatePlayingClass(); sync(type === 'play' || type === 'seeked'); }); });
+  listen(body, 'click', onBodyClick);
   listen(window, 'wheel', manual, {passive:true}); listen(window, 'touchmove', manual, {passive:true}); listen(window, 'keydown', manual);
   function finish(error) {
     if (finished) return; finished = true;
@@ -2823,15 +2966,670 @@ function addNarrationFollow(audio, box, item, itemKey, sourceNodes, htmlHash, cu
     if (error || !found || found.htmlHash !== htmlHash || found.revision !== item.revision || !found.cues || !found.cues.length) {
       note.textContent = '文字定位暂时不可用，仍可正常收听。'; return;
     }
-    data = found; toggle.disabled = false; back.disabled = false; updateNote(); sync(!audio.paused);
+    data = found; indexBlocks(); toggle.disabled = false; back.disabled = false; updateNote(); sync(!audio.paused);
   }
   script = document.createElement('script'); script.src = item.cues_src;
   script.onload = function () { finish(false); }; script.onerror = function () { finish(true); };
   timer = setTimeout(function () { finish(true); }, 12000); document.head.appendChild(script);
   var controller = {destroy:function () {
     if (destroyed) return; destroyed = true; clearTimeout(timer); if (script) script.remove();
-    listeners.forEach(function (off) { off(); }); clear();
+    listeners.forEach(function (off) { off(); }); clear(); clearClickable(); body.classList.remove('narration-playing');
     if (activeNarrationFollow === controller) activeNarrationFollow = null;
   }};
   activeNarrationFollow = controller; return controller;
 }
+
+
+/* ── 章节练习 / 章末内嵌题 / 错题本 / 练习报告（参考盲派八字） ── */
+var ST_GROUP_SIZE = 15;
+var _stToastTimer = null;
+function stToast(msg) {
+  var old = $('.st-toast'); if (old) old.remove();
+  var d = document.createElement('div');
+  d.className = 'st-toast';
+  d.textContent = msg;
+  document.body.appendChild(d);
+  clearTimeout(_stToastTimer);
+  _stToastTimer = setTimeout(function () { if (d.parentNode) d.remove(); }, 2200);
+}
+function stRes() { return load(K.st, {}); }
+function stSeenMap() { return load(K.stseen, {}); }
+function stSessMap() { return load(K.stsess, {}); }
+function stSessGet(sk) { return stSessMap()[sk] || null; }
+function stSessSave(sk, data) {
+  var m = stSessMap();
+  if (data) m[sk] = data; else delete m[sk];
+  save(K.stsess, m);
+}
+function stSessKey(chId, opt) {
+  if (opt && opt.sec) return 'ch:' + chId + ':sec:' + opt.sec;
+  if (opt && opt.all) return 'ch:' + chId + ':all';
+  return 'ch:' + chId;
+}
+function stSessDoneCnt(sess) {
+  if (!sess) return 0;
+  var base = sess.baseTotal || 0;
+  var doneBase = (sess.done || []).filter(function (d) { return !d.redo; }).length;
+  return Math.min(base, doneBase || sess.i || 0);
+}
+function wrongSessMap() { return load(K.wrongsess, {}); }
+function wrongSessGet(sk) { return wrongSessMap()[sk] || null; }
+function wrongSessSave(sk, data) {
+  var m = wrongSessMap();
+  if (data) m[sk] = data; else delete m[sk];
+  save(K.wrongsess, m);
+}
+function wrongSessKey(g) { return 'g:' + g; }
+function wrongActiveSessions() {
+  var m = wrongSessMap(), out = [];
+  Object.keys(m).forEach(function (k) {
+    var s = m[k];
+    if (s && s.queue && s.i < s.queue.length && (s.done || []).length > 0) out.push(s);
+  });
+  out.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+  return out;
+}
+function stAllQs(ch) { return (ch.qs || []).concat(ch.fine || []); }
+function stWkey(chId, q) { return chId + '|' + q.q; }
+function stSeenMark(chId, q, good) {
+  var m = stSeenMap(), k = stWkey(chId, q), o = m[k] || [0, 0, 0];
+  m[k] = [Math.round(Date.now() / 1000), good ? 1 : 0, (o[2] || 0) + 1];
+  save(K.stseen, m);
+}
+function stWrongMap() { return load(K.wrong, {}); }
+function stWrongMark(chId, q, good, fromBook) {
+  var m = stWrongMap(), k = stWkey(chId, q), now = Date.now();
+  if (!good) {
+    var o = m[k] || { id: chId, c: 0 };
+    o.c = (o.c || 0) + 1;
+    o.t = now;
+    if (fromBook) { o.rev = (o.rev != null ? o.rev : (o.ok || 0)) + 1; o.rt = now; }
+    m[k] = o;
+    save(K.wrong, m);
+  } else if (fromBook && m[k]) {
+    m[k].ok = (m[k].ok || 0) + 1;
+    m[k].rev = (m[k].rev != null ? m[k].rev : (m[k].ok - 1)) + 1;
+    m[k].rt = now;
+    save(K.wrong, m);
+  }
+}
+function stWrongRemove(chId, q) {
+  var m = stWrongMap(), k = stWkey(chId, q);
+  if (m[k]) { delete m[k]; save(K.wrong, m); }
+}
+function stWrongList(S) {
+  var m = stWrongMap(), out = [];
+  (S.chapters || []).forEach(function (c) {
+    stAllQs(c).forEach(function (q) {
+      var k = stWkey(c.id, q), o = m[k];
+      if (o) {
+        var ok = o.ok || 0;
+        var rev = o.rev != null ? o.rev : ok;
+        out.push({ ch: c, q: q, k: k, t: o.t || 0, c: o.c || 1, ok: ok, rev: rev, rt: o.rt || 0 });
+      }
+    });
+  });
+  out.sort(function (a, b) {
+    if (b.c !== a.c) return b.c - a.c;
+    var au = a.rev > 0 ? 1 : 0, bu = b.rev > 0 ? 1 : 0;
+    if (au !== bu) return au - bu;
+    if (a.rev !== b.rev) return a.rev - b.rev;
+    if (a.ok !== b.ok) return a.ok - b.ok;
+    if (a.rt !== b.rt) return a.rt - b.rt;
+    return b.t - a.t;
+  });
+  return out;
+}
+function stWrongGroups(list) {
+  var groups = [];
+  for (var idx = 0; idx < list.length; idx += ST_GROUP_SIZE) {
+    groups.push({ g: groups.length + 1, items: list.slice(idx, idx + ST_GROUP_SIZE) });
+  }
+  return groups;
+}
+function stBuildQIndex(S) {
+  var idx = {};
+  (S.chapters || []).forEach(function (c) {
+    stAllQs(c).forEach(function (q) { idx[stWkey(c.id, q)] = { ch: c, q: q }; });
+  });
+  return idx;
+}
+function stShuffleOpts(q) {
+  var idx = [0, 1, 2, 3];
+  for (var j = idx.length - 1; j > 0; j--) {
+    var r = Math.floor(Math.random() * (j + 1)), t = idx[j]; idx[j] = idx[r]; idx[r] = t;
+  }
+  return { q: q.q, opts: idx.map(function (i) { return q.opts[i]; }), ans: idx.indexOf(q.ans), exp: q.exp, sec: q.sec, t: q.t, _redo: q._redo };
+}
+function stOrder(pool, chId) {
+  var s = stSeenMap(), un = [], wr = [], ok = [];
+  pool.forEach(function (q) {
+    var v = s[stWkey(chId, q)];
+    if (!v) un.push(q);
+    else if (!v[1]) wr.push({ q: q, t: v[0] || 0 });
+    else ok.push({ q: q, t: v[0] || 0 });
+  });
+  function shuf(a) {
+    for (var j = a.length - 1; j > 0; j--) { var r = Math.floor(Math.random() * (j + 1)), t = a[j]; a[j] = a[r]; a[r] = t; }
+    return a;
+  }
+  wr.sort(function (a, b) { return a.t - b.t; });
+  ok.sort(function (a, b) { return a.t - b.t; });
+  return shuf(un).concat(wr.map(function (x) { return x.q; })).concat(ok.map(function (x) { return x.q; }));
+}
+function stHistHtml(done) {
+  if (!done || !done.length) return '';
+  return '<div class="st-hist">' +
+    '<div class="muted" style="margin-bottom:6px;font-size:12.5px">本组已练题目（共 ' + done.length + ' 题）</div>' +
+    done.map(function (d, idx) {
+      var tagCls = d.skipped ? 'sk' : ((d.good || (d.dropped && !d.chosen)) ? 'ok' : 'no');
+      var tagTxt = d.skipped ? '已跳过' : (d.dropped && !d.chosen ? '直接移出' : (d.good ? '✓ 答对' : '✗ 答错'));
+      if (d.dropped && d.chosen) tagTxt += ' · 已移出';
+      if (d.redo) tagTxt += ' · 回炉';
+      var ansLine = d.chosen
+        ? '<div class="muted" style="margin-top:3px;font-size:12.5px">你的选择：' + esc(d.chosen) + (!d.good && d.ans ? ' ｜ 正确答案：' + esc(d.ans) : '') + '</div>'
+        : (d.ans ? '<div class="muted" style="margin-top:3px;font-size:12.5px">正确答案：' + esc(d.ans) + '</div>' : '');
+      return '<div class="st-hist-item">' +
+        '<div><span class="st-hist-tag ' + tagCls + '">' + (idx + 1) + '. ' + tagTxt + '</span>' + (d.ch ? '<span class="muted" style="font-size:12px">' + esc(d.ch) + '</span>' : '') + '</div>' +
+        '<div style="margin-top:3px">' + esc(d.q) + '</div>' + ansLine + '</div>';
+    }).join('') + '</div>';
+}
+function stOpenLesson(ch) {
+  if (!ch) return;
+  show(ch.course === 'basic' ? 'basiclesson' : 'lesson', ch.id);
+}
+function mountChapterSt(body, chId) {
+  if (!body || !chId) return;
+  var old = $('#chSt', body); if (old) old.remove();
+  var slot = document.createElement('div');
+  slot.id = 'chSt';
+  var anchor = body.querySelector('.read-toggle');
+  if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(slot, anchor);
+  else body.appendChild(slot);
+  needSt().then(function (S) {
+    if (!slot.isConnected) return;
+    var ch = (S.chapters || []).filter(function (x) { return x.id === chId; })[0];
+    if (!ch || !(ch.qs && ch.qs.length)) return;
+    stRun(slot, S, chId, true);
+  }).catch(function () {});
+}
+function backToStList(box, S) {
+  if (cur.scr === 'st' && cur.id == null) {
+    stList(box, S);
+    applyScroll(scrollPos['st:list'] || 0);
+  } else {
+    show('st', null);
+  }
+}
+RENDER.st = function (id) {
+  var box = $('#stBody');
+  box.innerHTML = '<div class="muted center" style="padding:24px 0">载入章节题库…</div>';
+  needSt().then(function (S) {
+    if (cur.scr !== 'st' || !sameId(cur.id, id)) return;
+    if (id == null) stList(box, S);
+    else if (id === 'wrong') stWrongPanel(box, S);
+    else if (typeof id === 'object' && id.wrong) stWrongRun(box, S, id);
+    else if (typeof id === 'object' && id.panel && id.id) stSecPanel(box, S, id.id);
+    else if (typeof id === 'object' && id.id) stRun(box, S, id.id, false, id);
+    else stRun(box, S, String(id), false);
+  }).catch(function () {
+    box.innerHTML = '<div class="muted center" style="padding:24px 0">章节题库加载失败，请检查网络后重试。</div>';
+  });
+};
+function stList(box, S) {
+  var res = stRes(), seen = stSeenMap(), wl = stWrongList(S), wn = wl.length;
+  var wGroups = Math.ceil(wn / ST_GROUP_SIZE);
+  var wAct = wrongActiveSessions();
+  var wSub = !wn ? '暂无错题'
+    : (wn + ' 道待巩固 · 分 ' + wGroups + ' 组' + (wAct.length ? ' · 进行中 ' + (wAct[0].done ? wAct[0].done.length : wAct[0].i) + '/' + wAct[0].baseTotal : ''));
+  var curTab = load(K.sttab, 'main');
+  if (curTab !== 'main' && curTab !== 'basic') curTab = 'main';
+  var mainChs = (S.chapters || []).filter(function (c) { return c.course === 'main'; });
+  var basicChs = (S.chapters || []).filter(function (c) { return c.course === 'basic'; });
+  var mainQ = mainChs.reduce(function (a, c) { return a + stAllQs(c).length; }, 0);
+  var basicQ = basicChs.reduce(function (a, c) { return a + stAllQs(c).length; }, 0);
+  var chs = curTab === 'basic' ? basicChs : mainChs;
+
+  var h = '<div class="row" style="gap:8px;margin-bottom:8px">' +
+    '<div class="card tap" id="wrongEntry" style="flex:1;margin:0"><div class="row spread"><div><b style="font-size:15px">📕 错题本</b><div class="muted" style="margin-top:2px">' + wSub + '</div></div><span style="color:var(--ink3)">›</span></div></div>' +
+    '<div class="card tap" id="stReportEntry" style="flex:0 0 auto;margin:0"><div class="row spread"><div><b style="font-size:15px">📊 报告</b><div class="muted" style="margin-top:2px">统计与薄弱</div></div></div></div>' +
+    '</div>' +
+    '<div class="row" style="gap:8px;margin-bottom:10px">' +
+    '<button type="button" class="btn" id="stGoPrac" style="flex:1;font-size:13px;padding:8px 10px">🎯 起盘与规则过关（16类）</button>' +
+    '<button type="button" class="btn" id="stGoLab" style="flex:0 0 auto;font-size:13px;padding:8px 12px">🧭 起盘台</button>' +
+    '</div>' +
+    '<div class="st-tabs" role="tablist">' +
+    '<button type="button" data-sttab="main" class="' + (curTab === 'main' ? 'on' : '') + '">通解课程（' + mainChs.length + '课·' + mainQ + '题）</button>' +
+    '<button type="button" data-sttab="basic" class="' + (curTab === 'basic' ? 'on' : '') + '">初中级（' + basicChs.length + '课·' + basicQ + '题）</button>' +
+    '</div>' +
+    '<div class="muted" style="margin:0 2px 10px;font-size:13px">每章含章末题与课程细节题，点击按「未做→错题→最久未练」轮换出 15 题（答错本组自动回炉；未练满退出自动暂存进度），也可点「小节」专项练。</div>';
+
+  var part = '';
+  chs.forEach(function (c) {
+    if (c.part !== part) { part = c.part; h += '<h3 class="st-lvh">' + esc(part) + '</h3>'; }
+    var all = stAllQs(c), doneCnt = 0, okCnt = 0;
+    all.forEach(function (q) { var v = seen[stWkey(c.id, q)]; if (v) { doneCnt++; if (v[1]) okCnt++; } });
+    var best = res[c.id], acc = doneCnt ? Math.round(okCnt / doneCnt * 100) : null;
+    var sess = stSessGet(stSessKey(c.id)), sDone = stSessDoneCnt(sess);
+    var inProg = sess && sess.queue && sess.i < sess.queue.length && sDone > 0;
+    h += '<div class="card tap" data-st="' + esc(c.id) + '" style="margin:10px 0"><div class="row spread"><div style="flex:1"><b style="font-size:15px">' + esc(c.title) + '</b>' +
+      '<div class="muted" style="margin-top:3px;font-size:13px">已练 ' + doneCnt + '/' + all.length + ' 题' + (acc != null ? ' · 近期正确率 ' + acc + '%' : '') + (inProg ? ' · 上次练到 ' + sDone + '/' + sess.baseTotal + ' 题' : '') + '</div></div>' +
+      '<button class="btn" data-stsec="' + esc(c.id) + '" style="font-size:12px;padding:4px 9px;margin-right:6px">小节</button>' +
+      (inProg ? '<span class="st-pill">进行中 ' + sDone + '/' + sess.baseTotal + '</span>' : (best != null ? '<span class="st-pill' + (best >= 10 ? '' : ' g') + '">最好 ' + best + '</span>' : '<span style="color:var(--ink3)">›</span>')) +
+      '</div>' + (doneCnt ? '<div class="bar"><i style="width:' + Math.round(doneCnt / all.length * 100) + '%"></i></div>' : '') + '</div>';
+  });
+  box.innerHTML = h;
+  $$('[data-sttab]', box).forEach(function (b) {
+    b.onclick = function () { save(K.sttab, b.dataset.sttab); stList(box, S); };
+  });
+  $$('[data-st]', box).forEach(function (el) { el.onclick = function () { show('st', el.dataset.st); }; });
+  $$('[data-stsec]', box).forEach(function (b) {
+    b.onclick = function (e) { e.stopPropagation(); show('st', { id: b.dataset.stsec, panel: true }); };
+  });
+  $('#wrongEntry', box).onclick = function () { show('st', 'wrong'); };
+  $('#stReportEntry', box).onclick = function () { show('streport', null); };
+  var gp = $('#stGoPrac', box); if (gp) gp.onclick = function () { show('practice', null); };
+  var gl = $('#stGoLab', box); if (gl) gl.onclick = function () { show('lab', null); };
+  if (pendingRestoreScroll && pendingRestoreScroll.key === 'st:list') {
+    var restoreY = pendingRestoreScroll.y;
+    pendingRestoreScroll = null;
+    applyScroll(restoreY);
+  }
+}
+function stSecPanel(box, S, chId) {
+  var ch = (S.chapters || []).filter(function (c) { return c.id === chId; })[0]; if (!ch) return;
+  var all = stAllQs(ch), seen = stSeenMap(), secs = [], map = {};
+  all.forEach(function (q) {
+    var k = q.sec || '其他';
+    if (!map[k]) { map[k] = { sec: k, n: 0, d: 0 }; secs.push(map[k]); }
+    map[k].n++; if (seen[stWkey(chId, q)]) map[k].d++;
+  });
+  var totalDone = all.filter(function (q) { return !!seen[stWkey(chId, q)]; }).length;
+  var rotSess = stSessGet(stSessKey(chId)), rotDone = stSessDoneCnt(rotSess);
+  var rotIn = rotSess && rotSess.queue && rotSess.i < rotSess.queue.length && rotDone > 0;
+  var allSess = stSessGet(stSessKey(chId, { all: true })), allDone = stSessDoneCnt(allSess);
+  var allIn = allSess && allSess.queue && allSess.i < allSess.queue.length && allDone > 0;
+  box.innerHTML = '<div class="muted" style="margin:0 2px 8px">' + esc(ch.courseName + ' · ' + ch.title) + ' · 共 ' + all.length + ' 题（已练 ' + totalDone + ' 题）</div>' +
+    '<div class="row" style="gap:8px;margin-bottom:10px">' +
+    '<button class="btn pri" id="secRot" style="flex:1">' + (rotIn ? '继续上次（' + rotDone + '/' + rotSess.baseTotal + ' 题）' : '智能轮换 15 题') + '</button>' +
+    '<button class="btn" id="secAll" style="flex:1">' + (allIn ? '继续全刷（' + allDone + '/' + allSess.baseTotal + ' 题）' : '整章全刷（' + all.length + ' 题）') + '</button>' +
+    '</div>' +
+    secs.map(function (g, idx) {
+      var ss = stSessGet(stSessKey(chId, { sec: g.sec, all: true })), sd = stSessDoneCnt(ss);
+      var sIn = ss && ss.queue && ss.i < ss.queue.length && sd > 0;
+      return '<div class="card tap" data-si="' + idx + '" style="margin:10px 0"><div class="row spread"><b>' + esc(g.sec) + '</b>' +
+        (sIn ? '<span class="st-pill">进行中 ' + sd + '/' + ss.baseTotal + '</span>' : '<span class="muted">' + g.d + '/' + g.n + ' 题 ›</span>') + '</div></div>';
+    }).join('') +
+    '<div class="row" style="gap:8px;margin-top:10px"><button class="btn" id="secBack" style="flex:1">返回章节列表</button><button class="btn" id="secRead" style="flex:0 0 auto">读课文</button></div>';
+  $('#secRot', box).onclick = function () { show('st', { id: chId }); };
+  $('#secAll', box).onclick = function () { show('st', { id: chId, all: true }); };
+  $('#secBack', box).onclick = function () { backToStList(box, S); };
+  $('#secRead', box).onclick = function () { stOpenLesson(ch); };
+  $$('[data-si]', box).forEach(function (el) {
+    el.onclick = function () { show('st', { id: chId, sec: secs[+el.dataset.si].sec, all: true }); };
+  });
+  window.scrollTo(0, 0);
+}
+function stWrongPanel(box, S) {
+  var list = stWrongList(S);
+  if (!list.length) {
+    save(K.wrongsess, {});
+    box.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:28px">✓</div><div style="margin:8px 0;font-weight:600">错题本是空的</div><div class="muted">在章节练习或章末题里答错的题会自动记到这里，移不移出由你决定</div><button class="btn" id="wBack" style="margin-top:12px;width:100%">回到章节练习</button></div>';
+    $('#wBack', box).onclick = function () { backToStList(box, S); };
+    return;
+  }
+  var groups = stWrongGroups(list);
+  var unrevTotal = list.filter(function (x) { return x.rev === 0; }).length;
+  var active = wrongActiveSessions();
+  var resumeCard = '';
+  if (active.length) {
+    var top = active[0], topDone = (top.done || []).length;
+    resumeCard = '<div class="card tap" id="wResumeTop" style="border-color:var(--blue)"><div class="row spread"><div style="flex:1"><b style="font-size:15px">▶ 继续上次错题练习 · 第 ' + (top.g || 1) + ' 组</b>' +
+      '<div class="muted" style="margin-top:3px">已练 ' + topDone + ' / ' + top.baseTotal + ' 题（已记住进度与已练内容）</div></div><span class="st-pill">继续</span></div>' +
+      '<div class="bar"><i style="width:' + Math.round(topDone / (top.baseTotal || 1) * 100) + '%"></i></div></div>';
+  }
+  var h = '<div class="muted" style="margin:0 2px 10px;font-size:13px">共 ' + list.length + ' 道错题（未复习 ' + unrevTotal + ' 道）· 分 ' + groups.length + ' 组（每组 ' + ST_GROUP_SIZE + ' 题），优先安排错次多与未复习的题；未练满退出自动记住进度。</div>' +
+    resumeCard +
+    groups.map(function (grp) {
+      var unrev = grp.items.filter(function (x) { return x.rev === 0; }).length;
+      var maxC = grp.items.reduce(function (mx, x) { return Math.max(mx, x.c || 1); }, 1);
+      var sess = wrongSessGet(wrongSessKey(grp.g));
+      var sDone = sess && sess.done ? sess.done.length : 0;
+      var inProg = sess && sess.queue && sess.i < sess.queue.length && sDone > 0;
+      return '<div class="card tap" data-wg="' + grp.g + '" style="margin:10px 0"><div class="row spread"><div style="flex:1"><b style="font-size:15px">第 ' + grp.g + ' 组</b>' +
+        '<div class="muted" style="margin-top:3px;font-size:13px">' + (inProg ? '进行中 ' + sDone + '/' + sess.baseTotal + ' 题 · ' : '') + grp.items.length + ' 题 · 未复习 ' + unrev + ' 题 · 最高错 ' + maxC + ' 次</div></div>' +
+        (inProg ? '<span class="st-pill">继续 ' + sDone + '/' + sess.baseTotal + '</span>' : '<span style="color:var(--ink3)">›</span>') +
+        '</div>' + (inProg ? '<div class="bar"><i style="width:' + Math.round(sDone / (sess.baseTotal || 1) * 100) + '%"></i></div>' : '') + '</div>';
+    }).join('') +
+    '<button class="btn" id="wBack" style="width:100%;margin-top:8px">返回章节练习</button>';
+  box.innerHTML = h;
+  if (active.length && $('#wResumeTop', box)) {
+    $('#wResumeTop', box).onclick = function () { show('st', { wrong: true, g: active[0].g || 1 }); };
+  }
+  $$('[data-wg]', box).forEach(function (el) {
+    el.onclick = function () { show('st', { wrong: true, g: +el.dataset.wg }); };
+  });
+  $('#wBack', box).onclick = function () { backToStList(box, S); };
+  window.scrollTo(0, 0);
+}
+function stWrongRun(box, S, opt) {
+  var allList = stWrongList(S);
+  var g = (opt && opt.g) ? +opt.g : 1;
+  var sk = wrongSessKey(g);
+  var saved = !(opt && opt.fresh) ? wrongSessGet(sk) : null;
+  var qIndex = stBuildQIndex(S);
+  var wm = stWrongMap();
+  var list = [], i = 0, fixed = 0, gone = 0, done = [], baseTotal = 0, resumed = false;
+
+  if (saved && saved.queue && saved.queue.length && saved.i < saved.queue.length && (saved.done || []).length > 0) {
+    var restored = [], newI = 0;
+    saved.queue.forEach(function (k, idx) {
+      var found = qIndex[k];
+      if (!found) return;
+      var o = wm[k];
+      var ok = o ? (o.ok || 0) : 0;
+      var rev = o ? (o.rev != null ? o.rev : ok) : 0;
+      if (idx < saved.i) newI++;
+      restored.push({ ch: found.ch, q: found.q, k: k, t: o ? (o.t || 0) : 0, c: o ? (o.c || 1) : 1, ok: ok, rev: rev, rt: o ? (o.rt || 0) : 0 });
+    });
+    if (restored.length && newI < restored.length) {
+      list = restored; i = newI; fixed = saved.fixed || 0; gone = saved.gone || 0;
+      done = (saved.done || []).slice(); baseTotal = saved.baseTotal || restored.length; resumed = true;
+    } else wrongSessSave(sk, null);
+  }
+  if (!list.length) {
+    if (!allList.length) { wrongSessSave(sk, null); stWrongPanel(box, S); return; }
+    var groups = stWrongGroups(allList);
+    if (g > groups.length) g = groups.length;
+    sk = wrongSessKey(g);
+    list = groups[g - 1].items.slice();
+    baseTotal = list.length;
+  }
+
+  var showHist = false;
+  function persist(nextI) {
+    if (nextI >= list.length) { wrongSessSave(sk, null); return; }
+    if (!done.length) return;
+    wrongSessSave(sk, {
+      v: 1, g: g, updatedAt: Date.now(), baseTotal: baseTotal, i: nextI, fixed: fixed, gone: gone,
+      queue: list.map(function (x) { return x.k || stWkey(x.ch.id, x.q); }), done: done
+    });
+  }
+  if (resumed) stToast('已恢复上次错题进度：已练 ' + done.length + '/' + baseTotal + ' 题');
+
+  function draw() {
+    if (i >= list.length) {
+      wrongSessSave(sk, null);
+      var left = stWrongList(S).length;
+      box.innerHTML = '<div class="card" style="text-align:center"><div class="muted">错题本 · 第 ' + g + ' 组完成</div><div style="font-size:32px;font-weight:700;margin:10px 0">答对 ' + fixed + ' / ' + baseTotal + '</div><div class="muted">本组移出 ' + gone + ' 道 · 错题本还剩 ' + left + ' 道</div>' +
+        '<div class="row" style="gap:10px;margin-top:12px"><button class="btn pri" id="wAgain" style="flex:1">' + (left ? '下一组（优先15题）' : '返回') + '</button><button class="btn" id="wGroups" style="flex:1">错题分组</button></div>' +
+        '<button class="btn" id="wBack" style="width:100%;margin-top:8px">回章节练习</button></div>' +
+        (done.length ? '<div id="stHistWrap">' + stHistHtml(done) + '</div>' : '');
+      $('#wAgain', box).onclick = function () { if (left) stWrongRun(box, S, { wrong: true, g: 1, fresh: true }); else backToStList(box, S); };
+      $('#wGroups', box).onclick = function () { show('st', 'wrong'); };
+      $('#wBack', box).onclick = function () { backToStList(box, S); };
+      return;
+    }
+    var it = list[i], q = stShuffleOpts(it.q), answered = false;
+    var revTxt = it.rev ? ('已复习 ' + it.rev + ' 次' + (it.ok ? ' · 答对 ' + it.ok + ' 次' : '')) : '未复习';
+    var topActions = '<div class="row spread" style="margin:0 2px 8px;gap:8px">' +
+      '<div class="muted" style="font-size:13px">错题本 · 第 ' + g + ' 组 · 第 ' + (i + 1) + ' / ' + baseTotal + ' 题 · 错过 ' + it.c + ' 次 · ' + revTxt + '</div>' +
+      '<div class="row" style="gap:6px;flex:0 0 auto">' +
+      (done.length ? '<button class="btn" id="stHistBtn" style="font-size:12px;padding:4px 8px">' + (showHist ? '收起已练' : '已练(' + done.length + ')') + '</button>' : '') +
+      '<button class="btn" id="wPause" style="font-size:12px;padding:4px 8px">暂存退出</button>' +
+      '</div></div>';
+    box.innerHTML = topActions +
+      '<div id="stHistBox">' + (showHist ? stHistHtml(done) : '') + '</div>' +
+      '<div class="muted" style="margin:0 2px 6px;font-size:12.5px">' + esc(it.ch.courseName + ' · ' + it.ch.title) + '</div>' +
+      '<div class="card"><b style="font-size:15.5px;line-height:1.7">' + esc(q.q) + '</b></div>' +
+      q.opts.map(function (o, k) { return '<button class="btn stopt" data-k="' + k + '">' + esc(o) + '</button>'; }).join('') +
+      '<div id="stNext"></div>' +
+      '<div class="row" id="wPre" style="gap:10px;margin-top:6px"><button class="btn" id="wSkip" style="flex:1">先跳过</button><button class="btn" id="wDrop" style="flex:1">已掌握，移出</button></div>' +
+      (done.length ? '<div style="text-align:right;margin-top:8px"><button class="btn" id="wReset" style="font-size:12px;padding:4px 9px">重抽本组</button></div>' : '');
+    if ($('#stHistBtn', box)) {
+      $('#stHistBtn', box).onclick = function () {
+        showHist = !showHist;
+        $('#stHistBtn', box).textContent = showHist ? '收起已练' : '已练(' + done.length + ')';
+        $('#stHistBox', box).innerHTML = showHist ? stHistHtml(done) : '';
+      };
+    }
+    $('#wPause', box).onclick = function () {
+      persist(answered ? i + 1 : i);
+      show('st', 'wrong');
+      if (done.length) stToast('已暂存进度：' + done.length + '/' + baseTotal + ' 题');
+    };
+    if ($('#wReset', box)) {
+      $('#wReset', box).onclick = function () {
+        if (!window.confirm('放弃当前第 ' + g + ' 组已练的 ' + done.length + ' 题进度，重新按优先顺序抽一组？')) return;
+        wrongSessSave(sk, null);
+        stWrongRun(box, S, { wrong: true, g: g, fresh: true });
+      };
+    }
+    $('#wSkip', box).onclick = function () {
+      done.push({ k: it.k || stWkey(it.ch.id, it.q), ch: it.ch.title, q: it.q.q, ans: it.q.opts[it.q.ans], skipped: true, at: Date.now() });
+      persist(i + 1); i++; draw();
+    };
+    $('#wDrop', box).onclick = function () {
+      stWrongRemove(it.ch.id, it.q); gone++;
+      done.push({ k: it.k || stWkey(it.ch.id, it.q), ch: it.ch.title, q: it.q.q, ans: it.q.opts[it.q.ans], dropped: true, at: Date.now() });
+      persist(i + 1); i++; draw();
+    };
+    $$('.stopt', box).forEach(function (b) {
+      b.onclick = function () {
+        if (answered) return; answered = true;
+        var pre = $('#wPre', box); if (pre) pre.style.display = 'none';
+        var k = +b.dataset.k, good = k === q.ans;
+        if (good) fixed++;
+        stWrongMark(it.ch.id, it.q, good, true);
+        stSeenMark(it.ch.id, it.q, good);
+        done.push({ k: it.k || stWkey(it.ch.id, it.q), ch: it.ch.title, q: it.q.q, chosen: q.opts[k], ans: q.opts[q.ans], good: good, dropped: false, at: Date.now() });
+        persist(i + 1);
+        $$('.stopt', box).forEach(function (x) { x.disabled = true; if (+x.dataset.k === q.ans) x.classList.add('stok'); });
+        if (!good) b.classList.add('stno');
+        $('#stNext', box).innerHTML = '<div class="card" style="margin:6px 0"><div style="font-weight:600;color:' + (good ? 'var(--st-ok)' : 'var(--st-no)') + '">' + (good ? '✓ 答对了' : '✗ 答错了') + '</div><div style="margin-top:6px;line-height:1.75;font-size:14px">' + esc(q.exp || '') + (q.sec ? '<span class="muted">〔' + esc(q.sec) + '〕</span>' : '') + '</div></div>' +
+          '<div class="row" style="gap:8px"><button class="btn' + (good ? '' : ' pri') + '" id="stGo" style="flex:1">留在错题本' + (i + 1 >= list.length ? '（看结果）' : ' ›') + '</button><button class="btn' + (good ? ' pri' : '') + '" id="stDrop" style="flex:1">移出错题本</button><button class="btn" id="stRead" style="flex:0 0 auto">回课文</button></div>';
+        $('#stGo', box).onclick = function () { i++; draw(); };
+        $('#stDrop', box).onclick = function () {
+          stWrongRemove(it.ch.id, it.q); gone++;
+          if (done.length) done[done.length - 1].dropped = true;
+          persist(i + 1); i++; draw();
+        };
+        $('#stRead', box).onclick = function () { stOpenLesson(it.ch); };
+      };
+    });
+    window.scrollTo(0, 0);
+  }
+  draw();
+}
+function stRun(box, S, chId, inline, opt) {
+  var ch = (S.chapters || []).filter(function (c) { return c.id === chId; })[0];
+  if (!ch) { if (!inline) stList(box, S); return; }
+  var queue = [], baseTotal = 0;
+  var i = 0, ok = 0, redoTotal = 0, redoOk = 0, done = [], best0 = stRes()[chId];
+  var sk = inline ? null : stSessKey(chId, opt);
+  var resumed = false;
+
+  if (inline) {
+    queue = (ch.qs || []).slice();
+    baseTotal = queue.length;
+  } else {
+    var all = stAllQs(ch);
+    var pool = opt && opt.sec ? all.filter(function (q) { return (q.sec || '其他') === opt.sec; }) : all;
+    var saved = !(opt && opt.fresh) ? stSessGet(sk) : null;
+    if (saved && saved.queue && saved.queue.length && saved.i < saved.queue.length && (saved.done || []).length > 0) {
+      var byKey = {};
+      all.forEach(function (q) { byKey[stWkey(chId, q)] = q; });
+      var restored = [], newI = 0;
+      saved.queue.forEach(function (entry, idx) {
+        var raw = byKey[entry.k];
+        if (!raw) return;
+        if (idx < saved.i) newI++;
+        restored.push(entry.redo ? { q: raw.q, opts: raw.opts, ans: raw.ans, exp: raw.exp, sec: raw.sec, t: raw.t, _redo: true } : raw);
+      });
+      if (restored.length && newI < restored.length) {
+        queue = restored;
+        baseTotal = saved.baseTotal || restored.filter(function (x) { return !x._redo; }).length;
+        i = newI; ok = saved.ok || 0; redoTotal = saved.redoTotal || 0; redoOk = saved.redoOk || 0;
+        done = (saved.done || []).slice(); resumed = true;
+      } else stSessSave(sk, null);
+    }
+    if (!queue.length) {
+      queue = (opt && opt.all) ? stOrder(pool, chId) : stOrder(pool, chId).slice(0, Math.min(ST_GROUP_SIZE, pool.length));
+      baseTotal = queue.length;
+    }
+  }
+
+  var showHist = false;
+  function persist(nextI) {
+    if (inline || !sk) return;
+    if (nextI >= queue.length) {
+      if (!(opt && opt.sec)) {
+        var res = stRes(); if (res[chId] == null || ok > res[chId]) { res[chId] = ok; save(K.st, res); }
+      }
+      stSessSave(sk, null);
+      return;
+    }
+    if (!done.length) return;
+    stSessSave(sk, {
+      v: 1, id: chId, updatedAt: Date.now(), baseTotal: baseTotal, i: nextI, ok: ok, redoTotal: redoTotal, redoOk: redoOk,
+      queue: queue.map(function (x) { return { k: stWkey(chId, x), redo: !!x._redo }; }), done: done
+    });
+  }
+  if (resumed) {
+    var doneBase0 = Math.min(baseTotal, done.filter(function (d) { return !d.redo; }).length);
+    stToast('已恢复上次进度：已练 ' + doneBase0 + '/' + baseTotal + ' 题');
+  }
+
+  var head = inline ? '<div class="row spread" style="margin:0 2px 8px"><b style="font-size:15.5px">📝 本章练习</b><span class="muted" style="font-size:13px">' + baseTotal + ' 题' + (best0 != null ? ' · 最好 ' + best0 + '/' + baseTotal : '') + '</span></div>' : '';
+  function draw() {
+    if (i >= queue.length) {
+      if (!inline && sk) stSessSave(sk, null);
+      if (inline || !(opt && opt.sec)) {
+        var res = stRes(); if (res[chId] == null || ok > res[chId]) { res[chId] = ok; save(K.st, res); }
+      }
+      var redoMsg = (!inline && redoTotal) ? '<div class="muted" style="margin-bottom:10px">🔁 本组错题回炉 ' + redoTotal + ' 题，第二次答对 ' + redoOk + ' 题</div>' : '';
+      var moreLink = inline && (ch.fine && ch.fine.length) ? '<button class="btn" id="stMore" style="flex:1">刷本章全部 ' + stAllQs(ch).length + ' 道细节题</button>' : '';
+      box.innerHTML = head + '<div class="card" style="text-align:center"><div class="muted">' + esc(ch.title) + (opt && opt.sec ? ' · ' + esc(opt.sec) : '') + ' · 练习完成</div><div style="font-size:32px;font-weight:700;margin:10px 0">' + ok + ' / ' + baseTotal + '</div>' + redoMsg +
+        '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="stAgain" style="flex:1">' + (inline ? '再做一遍' : '再来一组') + '</button>' +
+        (inline ? moreLink : '<button class="btn" id="stBack" style="flex:1">回章节列表</button><button class="btn" id="stCh" style="flex:0 0 auto">读课文</button>') + '</div></div>' +
+        (!inline && done.length ? '<div id="stHistWrap">' + stHistHtml(done) + '</div>' : '');
+      $('#stAgain', box).onclick = function () { stRun(box, S, chId, inline, opt ? Object.assign({}, opt, { fresh: true }) : { fresh: true }); };
+      if (inline && $('#stMore', box)) {
+        $('#stMore', box).onclick = function () { show('st', { id: chId, panel: true }); };
+      }
+      if (!inline) {
+        $('#stBack', box).onclick = function () { backToStList(box, S); };
+        $('#stCh', box).onclick = function () { stOpenLesson(ch); };
+      }
+      return;
+    }
+    var rawQ = queue[i], q = inline ? rawQ : stShuffleOpts(rawQ), answered = false;
+    var tag = rawQ._redo ? '<span class="st-pill" style="margin-right:6px">🔁 刚才错过 · 再练一次</span>' : '';
+    var doneBase = Math.min(baseTotal, done.filter(function (d) { return !d.redo; }).length);
+    var statusBar = inline
+      ? '<div class="muted" style="margin:0 2px 8px;font-size:13px">' + tag + '第 ' + Math.min(i + 1, baseTotal) + ' / ' + baseTotal + ' 题' + (rawQ._redo ? '（回炉）' : '') + '</div>'
+      : '<div class="row spread" style="margin:0 2px 8px;gap:8px"><div class="muted" style="font-size:13px">' + tag + esc(ch.title) + ' · 第 ' + Math.min(i + 1, baseTotal) + ' / ' + baseTotal + ' 题' + (rawQ._redo ? '（回炉）' : '') + '</div>' +
+        '<div class="row" style="gap:6px;flex:0 0 auto">' +
+        (done.length ? '<button class="btn" id="stHistBtn" style="font-size:12px;padding:4px 8px">' + (showHist ? '收起已练' : '已练(' + done.length + ')') + '</button>' : '') +
+        '<button class="btn" id="stPause" style="font-size:12px;padding:4px 8px">暂存退出</button></div></div>';
+    box.innerHTML = head + statusBar +
+      (!inline ? '<div id="stHistBox">' + (showHist ? stHistHtml(done) : '') + '</div>' : '') +
+      '<div class="card"><b style="font-size:15.5px;line-height:1.7">' + esc(q.q) + '</b></div>' +
+      q.opts.map(function (o, k) { return '<button class="btn stopt" data-k="' + k + '">' + esc(o) + '</button>'; }).join('') +
+      '<div id="stNext"></div>' +
+      (!inline && done.length ? '<div style="text-align:right;margin-top:8px"><button class="btn" id="stReset" style="font-size:12px;padding:4px 9px">重抽本组</button></div>' : '');
+    if (!inline && $('#stHistBtn', box)) {
+      $('#stHistBtn', box).onclick = function () {
+        showHist = !showHist;
+        $('#stHistBtn', box).textContent = showHist ? '收起已练' : '已练(' + done.length + ')';
+        $('#stHistBox', box).innerHTML = showHist ? stHistHtml(done) : '';
+      };
+    }
+    if (!inline && $('#stPause', box)) {
+      $('#stPause', box).onclick = function () {
+        persist(answered ? i + 1 : i);
+        backToStList(box, S);
+        if (done.length) stToast('已暂存进度：' + Math.min(baseTotal, done.filter(function (d) { return !d.redo; }).length) + '/' + baseTotal + ' 题');
+      };
+    }
+    if (!inline && $('#stReset', box)) {
+      $('#stReset', box).onclick = function () {
+        if (!window.confirm('放弃本组已练的 ' + doneBase + ' 题进度，重新抽取一组？')) return;
+        stSessSave(sk, null);
+        stRun(box, S, chId, false, opt ? Object.assign({}, opt, { fresh: true }) : { fresh: true });
+      };
+    }
+    $$('.stopt', box).forEach(function (b) {
+      b.onclick = function () {
+        if (answered) return; answered = true;
+        var k = +b.dataset.k, good = k === q.ans;
+        if (!rawQ._redo) {
+          if (good) ok++;
+          else if (!inline) { redoTotal++; queue.push({ q: rawQ.q, opts: rawQ.opts, ans: rawQ.ans, exp: rawQ.exp, sec: rawQ.sec, t: rawQ.t, _redo: true }); }
+        } else if (good) redoOk++;
+        stWrongMark(chId, rawQ, good, false);
+        stSeenMark(chId, rawQ, good);
+        if (!inline) {
+          done.push({ k: stWkey(chId, rawQ), q: rawQ.q, chosen: q.opts[k], ans: q.opts[q.ans], good: good, redo: !!rawQ._redo, at: Date.now() });
+          persist(i + 1);
+        }
+        $$('.stopt', box).forEach(function (x) { x.disabled = true; if (+x.dataset.k === q.ans) x.classList.add('stok'); });
+        if (!good) b.classList.add('stno');
+        $('#stNext', box).innerHTML = '<div class="card" style="margin:6px 0"><div style="font-weight:600;color:' + (good ? 'var(--st-ok)' : 'var(--st-no)') + '">' + (good ? '✓ 答对了' : '✗ 答错了，绿色是正确答案') + '</div><div style="margin-top:6px;line-height:1.75;font-size:14px">' + esc(q.exp || '') + (q.sec ? '<span class="muted">〔' + esc(q.sec) + '〕</span>' : '') + '</div></div><button class="btn pri" id="stGo" style="width:100%;margin-top:6px">' + (i + 1 >= queue.length ? '看成绩' : '下一题 ›') + '</button>';
+        $('#stGo', box).onclick = function () { i++; draw(); };
+      };
+    });
+    if (!inline) window.scrollTo(0, 0);
+  }
+  draw();
+}
+RENDER.streport = function () {
+  var box = $('#stReportBody');
+  box.innerHTML = '<div class="muted center" style="padding:24px 0">汇总中…</div>';
+  needSt().then(function (S) {
+    if (cur.scr !== 'streport') return;
+    var readMain = load(K.read, {}), readBasic = load(K.basicread, {});
+    var seen = stSeenMap(), wrong = stWrongList(S);
+    var totalQs = 0, doneQs = 0, okQs = 0, weakChs = [];
+    (S.chapters || []).forEach(function (c) {
+      var all = stAllQs(c), cd = 0, co = 0;
+      all.forEach(function (q) { var v = seen[stWkey(c.id, q)]; if (v) { cd++; if (v[1]) co++; } });
+      totalQs += all.length; doneQs += cd; okQs += co;
+      if (cd > 0) weakChs.push({ id: c.id, title: c.title, courseName: c.courseName, cd: cd, total: all.length, acc: Math.round(co / cd * 100) });
+    });
+    var accAll = doneQs ? Math.round(okQs / doneQs * 100) : 0;
+    weakChs.sort(function (a, b) { return a.acc - b.acc || b.cd - a.cd; });
+    var groups = [
+      { key: 'main', name: '大六壬通解课程', list: M.list || [], read: readMain },
+      { key: 'basic', name: '大六壬初中级课程', list: M.basicList || [], read: readBasic }
+    ];
+    var grpHtml = groups.map(function (g) {
+      var chDone = g.list.filter(function (x) { return (g.read[x.id] || 0) >= 90; }).length;
+      var chs = (S.chapters || []).filter(function (c) { return c.course === g.key; });
+      var qt = 0, qd = 0, qo = 0;
+      chs.forEach(function (c) {
+        stAllQs(c).forEach(function (q) { qt++; var v = seen[stWkey(c.id, q)]; if (v) { qd++; if (v[1]) qo++; } });
+      });
+      var acc = qd ? Math.round(qo / qd * 100) + '%' : '—';
+      return '<div class="card"><div class="row spread"><b>' + esc(g.name) + '</b><span class="muted" style="font-size:13px">已读 ' + chDone + '/' + g.list.length + ' 课 · 题目 ' + qd + '/' + qt + '（正确率 ' + acc + '）</span></div>' +
+        '<div class="bar"><i style="width:' + (qt ? Math.round(qd / qt * 100) : 0) + '%"></i></div></div>';
+    }).join('');
+    var weakHtml = weakChs.length ? weakChs.slice(0, 10).map(function (w) {
+      return '<div class="card tap" data-rpch="' + esc(w.id) + '" style="margin:10px 0"><div class="row spread"><div style="flex:1"><b>' + esc(w.title) + '</b><div class="muted" style="margin-top:2px;font-size:13px">' + esc(w.courseName) + ' · 已练 ' + w.cd + '/' + w.total + ' 题</div></div><span class="st-pill' + (w.acc >= 80 ? ' ok' : '') + '">' + w.acc + '%</span></div></div>';
+    }).join('') : '<div class="card muted">还没有章节练习记录，去「章节练习」做一组题就会生成薄弱分析。</div>';
+    box.innerHTML = '<div class="card"><b style="font-size:16px">📊 六壬神课章节练习报告</b>' +
+      '<div class="row wrap" style="gap:8px;margin-top:10px">' +
+      '<span class="st-pill g">章节题 ' + doneQs + '/' + totalQs + '</span>' +
+      '<span class="st-pill g">近期正确率 ' + (doneQs ? accAll + '%' : '—') + '</span>' +
+      '<span class="st-pill g">待巩固错题 ' + wrong.length + ' 道</span>' +
+      '</div></div>' +
+      '<h3 class="st-lvh">双课程练习进度</h3>' + grpHtml +
+      '<h3 class="st-lvh">薄弱章节排行（按近期正确率从低到高）</h3>' + weakHtml +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn pri" id="rpWrong" style="flex:1">打开错题本（' + wrong.length + '）</button><button class="btn" id="rpBack" style="flex:1">回章节练习</button></div>';
+    $$('[data-rpch]', box).forEach(function (el) { el.onclick = function () { show('st', el.dataset.rpch); }; });
+    $('#rpWrong', box).onclick = function () { show('st', 'wrong'); };
+    $('#rpBack', box).onclick = function () { show('st', null); };
+  }).catch(function () {
+    box.innerHTML = '<div class="muted center" style="padding:24px 0">报告加载失败，请稍后重试。</div>';
+  });
+};

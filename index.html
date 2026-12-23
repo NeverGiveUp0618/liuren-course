@@ -32,7 +32,7 @@
   .stats div{flex:1;text-align:center}
   .stats b{display:block}
 </style>
-<!--ASSET-CSS--><link rel="stylesheet" href="b/6e5938f99c/style.css"><!--/ASSET-CSS-->
+<!--ASSET-CSS--><link rel="stylesheet" href="b/9909e75bae/style.css"><!--/ASSET-CSS-->
 </head>
 <body>
 <header class="top">
@@ -48,7 +48,6 @@
   <!-- 首页 -->
   <section class="screen active" id="s-home">
     <div class="hero">
-      <!-- 式盘纹：方为地盘、圆为天盘，四正子午卯酉（2026-10-22 用户嫌首页「主题不突出」） -->
       <svg class="hero-pan" viewBox="0 0 120 120" aria-hidden="true">
         <rect x="14" y="14" width="92" height="92" rx="3"/>
         <circle cx="60" cy="60" r="40"/><circle cx="60" cy="60" r="22"/>
@@ -57,52 +56,72 @@
       </svg>
       <div class="hero-k">大六壬 · 三式之一</div>
       <div class="hero-t">六壬<em>神课</em></div>
-      <p class="hero-s">按知识依赖顺序重排的自学教程 · 一课一课往下读</p>
+      <p class="hero-s">系统课程 · 排盘演练 · 精练题库 · 实占案例</p>
       <div class="stats">
-        <div><b id="hLesson">—</b><span>课已成</span></div>
-        <div><b id="hPlan">—</b><span>课排定</span></div>
-        <div><b id="hPan">—</b><span>张课盘</span></div>
+        <div><b id="hLesson">—</b><span>讲课程</span></div>
+        <div><b id="hStQ">—</b><span>道习题</span></div>
+        <div><b id="hCases">—</b><span>例实盘</span></div>
       </div>
     </div>
+
     <div id="resume"></div>
-    <div class="quick-grid" aria-label="快捷入口">
-      <button class="qmode" data-go="courses"><b>学</b><span>两套课程</span></button>
-      <button class="qmode" data-go="st"><b>练</b><span>章节题库</span></button>
-      <button class="qmode" data-go="lab"><b>盘</b><span>实时起盘</span></button>
-      <button class="qmode" data-go="ref"><b>查</b><span>速查手册</span></button>
+
+    <!-- 核心三入口：学 / 练 / 查（与盲派八字、命理精讲一致） -->
+    <div class="grid3" aria-label="核心入口">
+      <button class="mode" data-go="courses"><b>学</b><span>两套课程 · 45讲</span></button>
+      <button class="mode" data-go="st"><b>练</b><span><em id="mStQ">—</em>道章节题</span></button>
+      <button class="mode" data-go="ref"><b>查</b><span>速查·象法·格局</span></button>
     </div>
-    <!-- ⚠️ 首页是**目录**，按「学／练／查／读」四个最大标题折叠；底栏是**快捷**（常用四处随时跳）。
-         课程／课例／速查三项两处都有，这是有意的：分组之后它读起来是「这一组里的一项」，
-         不是把导航又摆一遍。⚠️ 别把这里改成四张大卡片＋底栏四栏——
-         那就成了同一件事做两遍（六壬神课 2026-08-12 踩过，用户原话「太繁琐」）。
-         ⚠️ 分组口径＝00 总目录里那句「依赖驱动 vs 查阅式」，改这里先回去看那句。 -->
-    <div class="menu">
-      <details class="navgrp"><summary class="mgrp g1"><i>学</i><s class="sep"> · </s><span>一课一课往下读</span></summary>
-      <button class="mi" data-go="courses"><b>课程</b><span>两个独立课程入口 · 进入后再选择</span></button>
-      </details>
 
-      <details class="navgrp"><summary class="mgrp g2"><i>练</i><s class="sep"> · </s><span>自己动手</span></summary>
-      <button class="mi" data-go="st"><b>章节练习</b><span><b id="mStCh">—</b> 课 · <b id="mStQ">—</b> 道细节题 · 智能轮换 · 错题本</span></button>
-      <button class="mi" data-go="practice"><b>做题练习</b><span>起盘＋规则 16 类 · 阶段过关 · 错题回炉</span></button>
-      <button class="mi" data-go="lab"><b>起盘台</b><span>拨月将、占时、日干支 · 全盘四课三传＋格局毕法初判</span></button>
-      <button class="mi" data-go="qlist" hidden><b>课例</b><span><b id="mQuiz">—</b> 例实盘 · 自己先推，再看拆解</span></button>
-      <button class="mi" data-go="mflist"><b>王牧夫入门案例</b><span><b id="mMufu">—</b> 例试读 · 保留古文原断，再看白话拆解</span></button>
-      <button class="mi" data-go="tjlist"><b>大六壬通解案例库</b><span><b id="mTongjie">—</b> 例 · 按上中下册与原书课体分类</span></button>
-      </details>
-
-      <details class="navgrp"><summary class="mgrp g3"><i>查</i><s class="sep"> · </s><span>断课时随用随翻</span></summary>
-      <button class="mi" data-go="ref"><b>速查</b><span><b id="mRef">—</b> 张通解表 · <b id="mBasicRef">—</b> 条初中级要点</span></button>
-      <button class="mi" data-go="xflist"><b>象法速查</b><span><b id="mXf">—</b> 条断法规则 · 占什么事看什么字 · 含天时晴雨</span></button>
-      <button class="mi" data-go="gelist"><b>格局</b><span><b id="mGe">—</b> 格详解 · 定完课体来这儿查断意</span></button>
-      <button class="mi" data-go="bflist" hidden><b>毕法赋</b><span><b id="mBifa">—</b> 法逐格详解 · 断课时按法号或格名查</span></button>
-      </details>
-
-      <details class="navgrp"><summary class="mgrp g4"><i>读</i><s class="sep"> · </s><span>备查与背景</span></summary>
-      <button class="mi" data-go="jinsuo"><b>金锁玉匙</b><span><b id="mJs">—</b> 首诗诀 · 只看初传加在哪个字上的简断</span></button>
-      <button class="mi" data-go="extra" data-id="bayao"><b>课式八要素</b><span>排盘前的检查单 · 太岁月建日辰占时月将空亡本命行年</span></button>
-      <button class="mi" data-go="xarch"><b>附篇</b><span>源流与背景 · 口诀合集 · 旧版入门与速查</span></button>
-      </details>
+    <!-- 动手实战：直接卡片，不再折叠隐藏 -->
+    <div class="sec-hd"><span>动手实战</span></div>
+    <div class="home-cards">
+      <button class="hcard" data-go="lab">
+        <i class="hic hic-pan">盘</i>
+        <div class="htxt"><b>实时起盘台</b><span>拨月将、占时、日干支 · 自动排四课三传与格局初判</span></div>
+        <span class="har">›</span>
+      </button>
+      <button class="hcard" data-go="practice">
+        <i class="hic hic-prac">练</i>
+        <div class="htxt"><b>起盘与规则过关</b><span>起盘＋规则 16 类 · 阶段过关 · 错题回炉</span></div>
+        <span class="har">›</span>
+      </button>
+      <button class="hcard" data-go="caselist">
+        <i class="hic hic-case">例</i>
+        <div class="htxt"><b>实战案例库</b><span>王牧夫 <em id="mMufu">—</em> 例 · 通解 <em id="mTongjie">—</em> 例 · 先自断再看拆解</span></div>
+        <span class="har">›</span>
+      </button>
     </div>
+
+    <!-- 断课工具箱：两列紧凑卡片，一目了然 -->
+    <div class="sec-hd"><span>断课工具与备查</span></div>
+    <div class="tool-grid">
+      <button class="tool-card" data-go="xflist">
+        <b>象法速查</b>
+        <span><em id="mXf">—</em> 条断法规则</span>
+      </button>
+      <button class="tool-card" data-go="gelist">
+        <b>格局详解</b>
+        <span><em id="mGe">—</em> 格课体断意</span>
+      </button>
+      <button class="tool-card" data-go="jinsuo">
+        <b>金锁玉匙</b>
+        <span><em id="mJs">—</em> 首发用诗诀</span>
+      </button>
+      <button class="tool-card" data-go="extra" data-id="bayao">
+        <b>课式八要素</b>
+        <span>排盘前检查清单</span>
+      </button>
+      <button class="tool-card" data-go="xarch">
+        <b>附篇与口诀</b>
+        <span>源流 · 口诀 · 旧版</span>
+      </button>
+      <button class="tool-card" data-go="streport">
+        <b>学习报告</b>
+        <span>进度与薄弱章节</span>
+      </button>
+    </div>
+
     <div class="card" id="progCard">
       <button class="proghd" id="progTog" aria-expanded="false">
         <span class="ar">›</span><b>通解课程进度</b><span class="muted" id="progPct">—</span>
@@ -220,17 +239,22 @@
       <button data-ref-mode="basic" role="tab">初中级课程速查</button>
       <button data-ref-mode="review" role="tab">复习卡</button>
     </div>
+    <div class="ref-quick" aria-label="更多速查工具">
+      <button class="rq-pill" data-go="xflist">象法速查</button>
+      <button class="rq-pill" data-go="gelist">格局详解</button>
+      <button class="rq-pill" data-go="jinsuo">金锁玉匙</button>
+      <button class="rq-pill" data-go="extra" data-id="bayao">课式八要素</button>
+    </div>
     <div class="sbox"><input id="rq" type="search" placeholder="搜表名或表里的字，如：寄宫 驿马 涉害" autocomplete="off"></div>
     <div id="refList"></div>
   </section>
 </main>
 
-<!-- 底栏：色块＋字（与命理精讲、象义随身一致）。单字在圆角块里，选中时块填青金蓝、字转白。
-     ⚠️ 加这条是因为：套壳在五术堂里时顶栏的 ‹返回 被藏了（那条返回是回导航首页，不是回本站），
-        读到课文深处就没有任何回本站首页的路。底栏常驻，四个根屏随时可跳。 -->
+<!-- 底栏：五栏快捷（与盲派八字、命理精讲一致） -->
 <nav class="tabbar">
   <button data-tab="home" class="on"><b>首</b><span>首页</span></button>
   <button data-tab="courses"><b>学</b><span>课程</span></button>
+  <button data-tab="st"><b>练</b><span>题库</span></button>
   <button data-tab="caselist"><b>例</b><span>案例</span></button>
   <button data-tab="ref"><b>查</b><span>速查</span></button>
 </nav>
@@ -239,9 +263,9 @@
 <button class="fab" id="fabToc" aria-label="本课目录">目</button>
 <div class="tocmask" id="tocMask"><div class="tocbox"></div></div>
 
-<!--ASSET-JS--><script>window.ASSET='b/6e5938f99c/'</script>
-<script src="b/6e5938f99c/data/data-meta.js"></script>
-<script src="b/6e5938f99c/engine.js"></script>
-<script src="b/6e5938f99c/app.js"></script><!--/ASSET-JS-->
+<!--ASSET-JS--><script>window.ASSET='b/9909e75bae/'</script>
+<script src="b/9909e75bae/data/data-meta.js"></script>
+<script src="b/9909e75bae/engine.js"></script>
+<script src="b/9909e75bae/app.js"></script><!--/ASSET-JS-->
 </body>
 </html>
