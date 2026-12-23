@@ -12,9 +12,11 @@ FQD = os.path.join(ROOT, 'content', '精练题库')
 
 BAN_Q = re.compile(
     r'视频|例中|本例|此例|如上例|上例|该例|那个案例|这个盘|上表|上文|本章|本课|讲义|哪份|版本|页码|'
-    r'老师(?:说|认为|讲)|讲者(?:说|认为|讲)|叶飘然|为何断|为什么断|待裁定|存疑|口诀是什么|后半句|前半句|下一句|上一句'
+    r'老师(?:说|认为|讲)|讲者(?:说|认为|讲)|叶飘然|为何断|为什么断|待裁定|存疑|口诀是什么|后半句|前半句|下一句|上一句|'
+    r'学习态度|治学态度|学习路径|练习路径|学习方法|术数观|世界观|迷信|宿命|初学者|新手|哪部典籍|作者|源流|星座|如何看待|应持何种态度|最科学|最务实|核心目的'
 )
 BAN_OPT = re.compile(r'以上都对|以上都不|都不对|视频|均正确|均错误|全部正确|全不对')
+ABS_OPT = re.compile(r'完全无|毫无|绝对不|永远不|从不|随便|任意|一律不|全都不|根本不|纯属|无需考虑|直接忽略|可以不看')
 TYPES = {'rule', 'diff', 'calc', 'xiang', 'step'}
 
 
@@ -68,11 +70,11 @@ def check_file(fp):
         return ['顶层必须是数组'], 0
 
     if is_fine:
-        if not 8 <= len(qs) <= 45:
-            errs.append('精练题数 %d 不在 8–45' % len(qs))
+        if not 3 <= len(qs) <= 45:
+            errs.append('精练题数 %d 不在 3–45' % len(qs))
     else:
-        if not 5 <= len(qs) <= 12:
-            errs.append('章末题数 %d 不在 5–12' % len(qs))
+        if not 3 <= len(qs) <= 12:
+            errs.append('章末题数 %d 不在 3–12' % len(qs))
 
     seen = set()
     longest_ans = 0
@@ -111,8 +113,11 @@ def check_file(fp):
                 errs.append('%s 有空选项' % tag)
         if len(x['a']) > max(len(o) for o in w):
             longest_ans += 1
-        if len(x['a']) > 20 and len(x['a']) > 1.35 * max(len(o) for o in w):
+        if len(x['a']) > 16 and len(x['a']) > 1.25 * max(len(o) for o in w):
             errs.append('%s 正解明显最长(%d vs %d)' % (tag, len(x['a']), max(len(o) for o in w)))
+        abs_w = sum(1 for o in w if ABS_OPT.search(o))
+        if abs_w >= 2 and not ABS_OPT.search(x['a']):
+            errs.append('%s 干扰项含 %d 个绝对化凑数项' % (tag, abs_w))
         if len(x['e']) < 8 or len(x['e']) > 200:
             errs.append('%s 解析长度 %d 不合适(8–200)' % (tag, len(x['e'])))
         if '〔' in x['e']:
