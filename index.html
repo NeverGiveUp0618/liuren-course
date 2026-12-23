@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>六壬神课</title>
-<meta name="theme-color" content="#F3F0F9">
+<meta name="theme-color" content="#F5F3EE">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon180.png">
 <!-- ⚠️ 2026-08-25 加：防「一进来界面不对、等一下才好」。
@@ -17,24 +17,22 @@
      ⚠️ 放在 <link> 之前、不用 !important，外部 CSS 一到就正常接管。
      ⚠️ 只写这三类，别往里堆——内联多了改一处要改两地方。 -->
 <style>
-  :root{color-scheme:light dark}
+  :root{color-scheme:light}
   *{box-sizing:border-box}
-  body{margin:0;background:#EEEDF1;color:#191C28;
-    font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
-  @media (prefers-color-scheme:dark){body{background:#101219;color:#E2E5EE}}
-  main{max-width:820px;margin:0 auto;padding:14px}
-  @media(min-width:821px){main{max-width:none}}
+  body{margin:0;background:#F5F3EE;color:#242329;
+    font:15px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+  main{max-width:780px;margin:0 auto;padding:14px}
   .screen{display:none}
   .screen.active{display:block}
-  .menu{display:flex;flex-direction:column;gap:8px;margin:16px 0}
-  .mi{display:block;width:100%;text-align:left;padding:14px 16px;border:0;background:none;
+  .menu{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+  .mi{display:block;width:100%;text-align:left;padding:13px 16px;border:0;background:none;
     color:inherit;font:inherit;cursor:pointer}
   .mi b{display:block}
-  .stats{display:flex;gap:10px;margin:18px 0 6px}
+  .stats{display:flex;gap:10px;margin:16px 0 4px}
   .stats div{flex:1;text-align:center}
   .stats b{display:block}
 </style>
-<!--ASSET-CSS--><link rel="stylesheet" href="b/5f16632fc8/style.css"><!--/ASSET-CSS-->
+<!--ASSET-CSS--><link rel="stylesheet" href="b/6e5938f99c/style.css"><!--/ASSET-CSS-->
 </head>
 <body>
 <header class="top">
@@ -67,6 +65,12 @@
       </div>
     </div>
     <div id="resume"></div>
+    <div class="quick-grid" aria-label="快捷入口">
+      <button class="qmode" data-go="courses"><b>学</b><span>两套课程</span></button>
+      <button class="qmode" data-go="st"><b>练</b><span>章节题库</span></button>
+      <button class="qmode" data-go="lab"><b>盘</b><span>实时起盘</span></button>
+      <button class="qmode" data-go="ref"><b>查</b><span>速查手册</span></button>
+    </div>
     <!-- ⚠️ 首页是**目录**，按「学／练／查／读」四个最大标题折叠；底栏是**快捷**（常用四处随时跳）。
          课程／课例／速查三项两处都有，这是有意的：分组之后它读起来是「这一组里的一项」，
          不是把导航又摆一遍。⚠️ 别把这里改成四张大卡片＋底栏四栏——
@@ -235,9 +239,9 @@
 <button class="fab" id="fabToc" aria-label="本课目录">目</button>
 <div class="tocmask" id="tocMask"><div class="tocbox"></div></div>
 
-<!--ASSET-JS--><script>window.ASSET='b/5f16632fc8/'</script>
-<script src="b/5f16632fc8/data/data-meta.js"></script>
-<script src="b/5f16632fc8/engine.js"></script>
-<script src="b/5f16632fc8/app.js"></script><!--/ASSET-JS-->
+<!--ASSET-JS--><script>window.ASSET='b/6e5938f99c/'</script>
+<script src="b/6e5938f99c/data/data-meta.js"></script>
+<script src="b/6e5938f99c/engine.js"></script>
+<script src="b/6e5938f99c/app.js"></script><!--/ASSET-JS-->
 </body>
 </html>

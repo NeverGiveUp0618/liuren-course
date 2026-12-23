@@ -2635,6 +2635,9 @@ $$('.mi[data-go]').forEach(function (b) {
   // data-id 供「附篇」用——同一个 extra 屏要靠 id 分辨是源流还是八要素
   b.onclick = function () { show(b.dataset.go, b.dataset.id || null); };
 });
+$$('.qmode[data-go]').forEach(function (b) {
+  b.onclick = function () { show(b.dataset.go, b.dataset.id || null); };
+});
 /* 底栏：四个 tab 都是根屏。再点当前 tab＝回到顶部；跨 tab 切换把历史栈压回栈底，
    免得来回切堆出一长串历史（与命理精讲同一做法）。 */
 $$('.tabbar button').forEach(function (b) {
