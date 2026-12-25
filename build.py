@@ -1028,7 +1028,7 @@ def stamp_assets():
     还会请求旧哈希路径；立刻删目录会让它误报“网络失败”。
     git 按内容去重，没变的文件换了路径也不会多占仓库。"""
     import hashlib, shutil
-    files = ['style.css', 'engine.js', 'app.js', 'pan-detect.js', 'practice.js'] + \
+    files = ['style.css', 'engine.js', 'app.js', 'gate.js', 'pan-detect.js', 'practice.js'] + \
             ['data/' + os.path.relpath(os.path.join(r, f), os.path.join(HERE, 'data'))
              for r, _, fs in sorted(os.walk(os.path.join(HERE, 'data'))) for f in sorted(fs) if f.endswith('.js')]
     h = hashlib.md5()
@@ -1064,7 +1064,7 @@ def stamp_assets():
                   '<!--ASSET-CSS--><link rel="stylesheet" href="%sstyle.css"><!--/ASSET-CSS-->' % pre, html, flags=re.S)
     html = re.sub(r'<!--ASSET-JS-->.*?<!--/ASSET-JS-->',
                   ('<!--ASSET-JS--><script>window.ASSET=\'%s\'</script>\n<script src="%sdata/data-meta.js"></script>\n'
-                   '<script src="%sengine.js"></script>\n<script src="%sapp.js"></script><!--/ASSET-JS-->') % (pre, pre, pre, pre),
+                   '<script src="%sengine.js"></script>\n<script src="%sapp.js"></script>\n<script src="%sgate.js"></script><!--/ASSET-JS-->') % (pre, pre, pre, pre, pre),
                   html, flags=re.S)
     open(ip, 'w', encoding='utf-8').write(html)
     return tag
