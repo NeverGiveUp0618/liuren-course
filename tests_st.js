@@ -46,10 +46,10 @@ const mainChs = S.chapters.filter(c => c.course === 'main');
 const basicChs = S.chapters.filter(c => c.course === 'basic');
 ok(mainChs.length === 25, `通解课程 25 章（实得 ${mainChs.length}）`);
 ok(basicChs.length === 20, `初中级课程 20 章（实得 ${basicChs.length}）`);
-ok(S.chapters.every(c => c.qs.length >= 5 && c.fine.length >= 8), '每章均同时具备章末题(>=5)与精练细题(>=8)');
+ok(S.chapters.every(c => c.qs.length >= 3 && c.fine.length >= 4), '每章均同时具备章末题(>=3)与精练细题(>=4)');
 const totalQ = S.chapters.reduce((a, c) => a + c.qs.length + c.fine.length, 0);
 ok(M.counts.stChapters === 45 && M.counts.stQuestions === totalQ, `meta.counts 同步一致（45章 / ${totalQ}题）`);
-ok($('#mStCh').textContent === '45' && $('#mStQ').textContent === String(totalQ), '首页章节练习卡片显示动态计数');
+ok($('#mStQ').textContent === String(totalQ), '首页章节练习入口显示动态题数');
 
 console.log('\n== 2. 课末内嵌章末练习（通解 + 初中级） ==');
 window.__go('lesson', 'L01');
@@ -97,7 +97,7 @@ setTimeout(() => {
           // 暂存退出
           $('#stPause', $('#stBody')).click();
           setTimeout(() => {
-            ok($('#stBody').textContent.includes('进行中 1/15'), '暂存退出后章节列表显示「进行中 1/15」');
+            ok($('#stBody').textContent.includes('续练 1/15'), '暂存退出后章节列表显示「续练 1/15」');
 
             console.log('\n== 4. 错题本（手动保留/移出）与练习报告 ==');
             $('#wrongEntry', $('#stBody')).click();

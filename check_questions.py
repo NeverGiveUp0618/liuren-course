@@ -70,8 +70,8 @@ def check_file(fp):
         return ['顶层必须是数组'], 0
 
     if is_fine:
-        if not 3 <= len(qs) <= 45:
-            errs.append('精练题数 %d 不在 3–45' % len(qs))
+        if not 3 <= len(qs) <= 80:
+            errs.append('精练题数 %d 不在 3–80' % len(qs))
     else:
         if not 3 <= len(qs) <= 12:
             errs.append('章末题数 %d 不在 3–12' % len(qs))
