@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 六壬神课 · 每次进站必背基础测验测试：
+ * 六壬神课 · 每次进站必背基础测验测试（52题 + 错题加权 + 对错均可进入）：
  *   NODE_PATH=../bazi-course/node_modules node tests_gate.js
  */
 'use strict';
@@ -24,52 +24,49 @@ window.eval(fs.readFileSync(path.join(ROOT, 'gate.js'), 'utf8'));
 const G = window.LiurenGate;
 const gate = document.getElementById('entryGate');
 
-ok(G && G.questions.length === 18, `六壬必背题库共 18 题（实得 ${G && G.questions.length}）`);
-ok(!gate.hidden && document.body.classList.contains('entry-locked'), '每次进站自动弹出测验并锁定滚动');
+ok(G && G.questions.length === 52, `六壬必背题库共 52 题（实得 ${G && G.questions.length}）`);
+ok(new Set(G.questions.map(q => q.id)).size === 52, '52 道必背题 ID 全部唯一');
+ok(!gate.hidden && document.body.classList.contains('entry-locked'), '每次进站自动弹出测验');
 
-// 1. 测顺次点选：十二天将顺序
+// 1. 顺次点选：答错不拦路，立刻亮出「进入网站」并记录错次
 const qOrder = G.questions.find(q => q.id === 'lr_tj_order');
 G.render(qOrder);
 const wrongFirst = [].slice.call(gate.querySelectorAll('.entry-gate-option')).find(b => b.textContent !== '贵人');
 wrongFirst.click();
-ok(gate.querySelector('#entryGateMsg').textContent.includes('贵人'), '顺次点选点错时提示正确第1项与口诀');
-// 重渲后按顺序全部点完
-G.render(qOrder);
-for (const name of qOrder.items) {
-  const btn = [].slice.call(gate.querySelectorAll('.entry-gate-option')).find(b => b.textContent === name);
-  btn.click();
-}
-ok(gate.querySelector('#entryGateMsg').textContent.includes('记牢了'), '顺次点选全部点对后提示通过');
-ok(!!JSON.parse(window.localStorage.getItem('liuren_gate_hist') || '{}')['lr_tj_order'], '通过记录写入 liuren_gate_hist');
+ok(!gate.querySelector('#entryGateActions').hidden, '顺次点选答错后立刻开放「进入网站」按钮（不拦路）');
+ok(G.stats()['lr_tj_order'].miss === 1, '答错记录 miss=1');
 
-// 2. 测多选齐选：八煞
+// 2. 多选齐选：答错同样不拦路，答对也开放进入
 const qMulti = G.questions.find(q => q.id === 'lr_8sha_multi');
 G.render(qMulti);
-const oneWrong = [].slice.call(gate.querySelectorAll('.entry-gate-option')).find(b => b.textContent === '德');
-oneWrong.click();
+[].slice.call(gate.querySelectorAll('.entry-gate-option')).find(b => b.textContent === '德').click();
 gate.querySelector('#entryGateSubmit').click();
-ok(gate.querySelector('#entryGateMsg').textContent.includes('多选了'), '多选错选时提示多选/漏选与口诀');
-oneWrong.click(); // 取消误选
-for (const name of qMulti.correct) {
-  [].slice.call(gate.querySelectorAll('.entry-gate-option')).find(b => b.textContent === name).click();
-}
-gate.querySelector('#entryGateSubmit').click();
-ok(gate.querySelector('#entryGateMsg').textContent.includes('记牢了'), '多选选齐八煞后通过');
+ok(!gate.querySelector('#entryGateActions').hidden, '多选答错后立刻开放「进入网站」按钮');
+ok(G.stats()['lr_8sha_multi'].miss === 1, '多选答错记录 miss=1');
 
-// 3. 测精准单选：甲戊庚贵人
+// 3. 单选答对 + 点击「进入网站」退出遮罩
 const qSingle = G.questions.find(q => q.id === 'lr_gui_jwg');
 G.render(qSingle);
-const ansBtn = [].slice.call(gate.querySelectorAll('.entry-gate-option')).find(b => b.textContent === qSingle.ans);
-ansBtn.click();
-ok(gate.querySelector('#entryGateMsg').textContent.includes('甲戊庚牛羊'), '单选答对后展示口诀并通过');
+[].slice.call(gate.querySelectorAll('.entry-gate-option')).find(b => b.textContent === qSingle.ans).click();
+ok(!gate.querySelector('#entryGateActions').hidden && gate.querySelector('#entryGateMsg').textContent.includes('答对了'), '单选答对后提示并开放进入');
 
-// 4. 测换一题与跳过
+// 4. 错题加权检验：错 3 次的题权重远高于已做对题
+const now = Date.now();
+const simStats = {
+  lr_tj_order: { seen: 3, miss: 3, ok: 0, lastWrong: 1, t: now },
+  lr_gui_jwg: { seen: 2, miss: 0, ok: 2, lastWrong: 0, t: now }
+};
+const wBad = G.weightOf(qOrder, simStats, now);
+const wGood = G.weightOf(qSingle, simStats, now);
+ok(wBad > wGood * 10, `错 3 次的题权重(${wBad})远高于做对题(${wGood})，出现次数显著更多`);
+
+// 5. 换一题 + 直接进入
 G.render(qSingle);
 const beforeTitle = gate.querySelector('#entryGateTitle').textContent;
 gate.querySelector('#entryGateSwap').click();
 ok(gate.querySelector('#entryGateTitle').textContent !== beforeTitle, '点击「换一题」切换为另一道必背题');
 gate.querySelector('#entryGateSkip').click();
-ok(gate.hidden && !document.body.classList.contains('entry-locked'), '点击「本次先跳过」立即隐藏并解锁页面');
+ok(gate.classList.contains('done'), '点击「直接进入网站」触发淡出进入');
 
 console.log(`\n✓ 六壬入站测验测试：通过 ${pass} 项，失败 ${fail} 项`);
 process.exit(fail ? 1 : 0);

@@ -648,7 +648,7 @@ var TITLES = { home: '六壬神课', courses: '课程', course: '大六壬通解
                bflist: '毕法赋', bifa: '毕法', xflist: '象法速查', extra: '附篇', xarch: '附篇',
                jinsuo: '金锁玉匙', practice: '做题练习', drill: '练习',
                st: '章节练习', streport: '章节练习报告' };
-var ROOTS = { home: 1, courses: 1, qlist: 1, caselist: 1, ref: 1 };
+var ROOTS = { home: 1, courses: 1, st: 1, qlist: 1, caselist: 1, ref: 1 };
 var pendingFind = null;
 var scrollPos = {};
 var pendingRestoreScroll = null;
@@ -682,8 +682,15 @@ function _apply(scr, id, isBack) {
   $$('.screen').forEach(function (el) { el.classList.remove('active'); });
   var el = $('#s-' + scr);
   if (el) el.classList.add('active');
-  $('#btnBack').classList.toggle('on', !ROOTS[scr]);
-  $$('.tabbar button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === scr); });
+  $('#btnBack').classList.toggle('on', !(ROOTS[scr] && id == null));
+  var tabMap = {
+    course: 'courses', basiccourse: 'courses', lesson: 'courses', basiclesson: 'courses',
+    practice: 'st', drill: 'st', streport: 'st', lab: 'st',
+    mflist: 'caselist', mufu: 'caselist', tjlist: 'caselist', tongjie: 'caselist', qlist: 'caselist', quiz: 'caselist',
+    xflist: 'ref', gelist: 'ref', ge: 'ref', jinsuo: 'ref', bflist: 'ref', bifa: 'ref'
+  };
+  var activeTab = tabMap[scr] || scr;
+  $$('.tabbar button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === activeTab); });
   $('#fabToc').classList.toggle('on', scr === 'lesson' || scr === 'basiclesson');
   $('#tocMask').classList.remove('on');
   $('#ttl').textContent = TITLES[scr] || '六壬神课';
@@ -777,9 +784,11 @@ var RENDER = {};
 
 RENDER.home = function () {
   var c = M.counts || {};
-  $('#hLesson').textContent = (c.lesson || 0) + (c.basicLesson || 0);
-  $('#hPlan').textContent = (c.planned || 0) + (c.basicLesson || 0);
-  $('#hPan').textContent = (c.pan || 0) + (c.basicPan || 0);
+  var hl = $('#hLesson'); if (hl) hl.textContent = (c.lesson || 0) + (c.basicLesson || 0);
+  var hp = $('#hPlan'); if (hp) hp.textContent = (c.planned || 0) + (c.basicLesson || 0);
+  var hpan = $('#hPan'); if (hpan) hpan.textContent = (c.pan || 0) + (c.basicPan || 0);
+  var hstq = $('#hStQ'); if (hstq) hstq.textContent = c.stQuestions || '—';
+  var hcases = $('#hCases'); if (hcases) hcases.textContent = (c.mufu || 0) + (c.tongjie || 0);
   $('#buildInfo').textContent = '内容更新于 ' + (M.built || '');
   var mr = $('#mRef'); if (mr) mr.textContent = c.ref || '—';   // ⚠️ 分母读 counts，别写死
   var mbr = $('#mBasicRef'); if (mbr) mbr.textContent = c.basicRef || '—';
@@ -2631,7 +2640,7 @@ $('#fabToc').onclick = function () {
   $('#tocMask').classList.add('on');
 };
 $('#tocMask').onclick = function (e) { if (e.target === $('#tocMask')) $('#tocMask').classList.remove('on'); };
-$$('.mi[data-go]').forEach(function (b) {
+$$('.mi[data-go], .mode[data-go], .hcard[data-go], .tool-card[data-go], .rq-pill[data-go]').forEach(function (b) {
   // data-id 供「附篇」用——同一个 extra 屏要靠 id 分辨是源流还是八要素
   b.onclick = function () { show(b.dataset.go, b.dataset.id || null); };
 });
@@ -3181,15 +3190,19 @@ function stList(box, S) {
   var basicQ = basicChs.reduce(function (a, c) { return a + stAllQs(c).length; }, 0);
   var chs = curTab === 'basic' ? basicChs : mainChs;
 
-  var h = '<div class="row" style="gap:8px;margin-bottom:8px">' +
-    '<div class="card tap" id="wrongEntry" style="flex:1;margin:0"><div class="row spread"><div><b style="font-size:15px">📕 错题本</b><div class="muted" style="margin-top:2px">' + wSub + '</div></div><span style="color:var(--ink3)">›</span></div></div>' +
-    '<div class="card tap" id="stReportEntry" style="flex:0 0 auto;margin:0"><div class="row spread"><div><b style="font-size:15px">📊 报告</b><div class="muted" style="margin-top:2px">统计与薄弱</div></div></div></div>' +
+  var h = '<div class="st-top-grid">' +
+    '<div class="card tap st-top-card" id="wrongEntry"><div class="row spread"><div class="st-tc-txt"><b>📕 错题本</b><div class="muted">' + wSub + '</div></div><span class="har">›</span></div></div>' +
+    '<div class="card tap st-top-card st-top-sub" id="stReportEntry"><div class="row spread"><div class="st-tc-txt"><b>📊 报告</b><div class="muted">薄弱分析</div></div><span class="har">›</span></div></div>' +
+    '</div>' +
+    '<div class="st-quick-row">' +
+    '<button type="button" class="btn st-qbtn" id="stGoPrac">🎯 规则过关（16类）</button>' +
+    '<button type="button" class="btn st-qbtn" id="stGoLab">🧭 实时起盘台</button>' +
     '</div>' +
     '<div class="st-tabs" role="tablist">' +
-    '<button type="button" data-sttab="main" class="' + (curTab === 'main' ? 'on' : '') + '">通解课程（' + mainChs.length + '课·' + mainQ + '题）</button>' +
-    '<button type="button" data-sttab="basic" class="' + (curTab === 'basic' ? 'on' : '') + '">初中级（' + basicChs.length + '课·' + basicQ + '题）</button>' +
+    '<button type="button" data-sttab="main" class="' + (curTab === 'main' ? 'on' : '') + '"><b>通解课程</b><small>' + mainChs.length + '课 · ' + mainQ + '题</small></button>' +
+    '<button type="button" data-sttab="basic" class="' + (curTab === 'basic' ? 'on' : '') + '"><b>初中级课程</b><small>' + basicChs.length + '课 · ' + basicQ + '题</small></button>' +
     '</div>' +
-    '<div class="muted" style="margin:0 2px 10px;font-size:13px">每章含章末题与课程细节题，点击按「未做→错题→最久未练」轮换出 15 题（答错本组自动回炉；未练满退出自动暂存进度），也可点「小节」专项练。</div>';
+    '<div class="st-note">每组智能轮换 15 题（未做→错题→最久未练），答错回炉，中途退出自动记住进度。</div>';
 
   var part = '';
   chs.forEach(function (c) {
@@ -3199,11 +3212,11 @@ function stList(box, S) {
     var best = res[c.id], acc = doneCnt ? Math.round(okCnt / doneCnt * 100) : null;
     var sess = stSessGet(stSessKey(c.id)), sDone = stSessDoneCnt(sess);
     var inProg = sess && sess.queue && sess.i < sess.queue.length && sDone > 0;
-    h += '<div class="card tap" data-st="' + esc(c.id) + '" style="margin:10px 0"><div class="row spread"><div style="flex:1"><b style="font-size:15px">' + esc(c.title) + '</b>' +
-      '<div class="muted" style="margin-top:3px;font-size:13px">已练 ' + doneCnt + '/' + all.length + ' 题' + (acc != null ? ' · 近期正确率 ' + acc + '%' : '') + (inProg ? ' · 上次练到 ' + sDone + '/' + sess.baseTotal + ' 题' : '') + '</div></div>' +
-      '<button class="btn" data-stsec="' + esc(c.id) + '" style="font-size:12px;padding:4px 9px;margin-right:6px">小节</button>' +
-      (inProg ? '<span class="st-pill">进行中 ' + sDone + '/' + sess.baseTotal + '</span>' : (best != null ? '<span class="st-pill' + (best >= 10 ? '' : ' g') + '">最好 ' + best + '</span>' : '<span style="color:var(--ink3)">›</span>')) +
-      '</div>' + (doneCnt ? '<div class="bar"><i style="width:' + Math.round(doneCnt / all.length * 100) + '%"></i></div>' : '') + '</div>';
+    h += '<div class="card tap st-ch-card" data-st="' + esc(c.id) + '"><div class="st-ch-row"><div class="st-ch-info"><b class="st-ch-ttl">' + esc(c.title) + '</b>' +
+      '<div class="st-ch-meta">已练 ' + doneCnt + '/' + all.length + ' 题' + (acc != null ? ' · 正确率 ' + acc + '%' : '') + (inProg ? ' · 续练 ' + sDone + '/' + sess.baseTotal : '') + '</div></div>' +
+      '<div class="st-ch-act"><button type="button" class="st-sec-btn" data-stsec="' + esc(c.id) + '">小节</button>' +
+      (inProg ? '<span class="st-pill">' + sDone + '/' + sess.baseTotal + '</span>' : (best != null ? '<span class="st-pill' + (best >= 10 ? '' : ' g') + '">最好 ' + best + '</span>' : '<span class="har">›</span>')) +
+      '</div></div>' + (doneCnt ? '<div class="bar"><i style="width:' + Math.round(doneCnt / all.length * 100) + '%"></i></div>' : '') + '</div>';
   });
   box.innerHTML = h;
   $$('[data-sttab]', box).forEach(function (b) {
@@ -3215,6 +3228,8 @@ function stList(box, S) {
   });
   $('#wrongEntry', box).onclick = function () { show('st', 'wrong'); };
   $('#stReportEntry', box).onclick = function () { show('streport', null); };
+  var gp = $('#stGoPrac', box); if (gp) gp.onclick = function () { show('practice', null); };
+  var gl = $('#stGoLab', box); if (gl) gl.onclick = function () { show('lab', null); };
   if (pendingRestoreScroll && pendingRestoreScroll.key === 'st:list') {
     var restoreY = pendingRestoreScroll.y;
     pendingRestoreScroll = null;

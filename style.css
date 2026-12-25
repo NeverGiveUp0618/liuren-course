@@ -1370,3 +1370,10 @@ body.entry-locked{overflow:hidden}
 .entry-gate-link{padding:4px 8px;border:0;background:none;color:var(--ink3);font-size:12.5px;text-decoration:underline;cursor:pointer}
 @keyframes entry-shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
 @media(max-width:360px){.entry-gate-options{gap:6px}.entry-gate-option{font-size:13.5px;padding:8px 5px}}
+
+.entry-gate-badge{display:inline-block;padding:1px 6px;border-radius:999px;font-size:11px;letter-spacing:0;background:var(--surface);color:var(--ink2);border:1px solid var(--line)}
+.entry-gate-badge.warn{background:color-mix(in srgb,var(--paper) 82%,var(--red) 18%);color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.entry-gate-actions{display:flex;gap:10px;margin-top:12px}
+.entry-gate-actions[hidden]{display:none}
+.entry-gate-enter{flex:2;padding:11px 14px;border:0;border-radius:8px;background:var(--blue);color:#fff;font:600 15px/1.3 var(--f-body);cursor:pointer}
+.entry-gate-retry{flex:1;padding:11px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:600 14px/1.3 var(--f-body);cursor:pointer}
