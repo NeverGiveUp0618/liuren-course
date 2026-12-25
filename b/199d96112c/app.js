@@ -2981,7 +2981,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
 
 
 /* ── 章节练习 / 章末内嵌题 / 错题本 / 练习报告（参考盲派八字） ── */
-var ST_GROUP_SIZE = 15;
+var ST_GROUP_SIZE = 20;
 var _stToastTimer = null;
 function stToast(msg) {
   var old = $('.st-toast'); if (old) old.remove();
@@ -3095,10 +3095,10 @@ function stBuildQIndex(S) {
   return idx;
 }
 function stShuffleOpts(q) {
-  var idx = [0, 1, 2, 3];
-  for (var j = idx.length - 1; j > 0; j--) {
-    var r = Math.floor(Math.random() * (j + 1)), t = idx[j]; idx[j] = idx[r]; idx[r] = t;
-  }
+  var wrongs = [];
+  for (var k = 0; k < q.opts.length; k++) if (k !== q.ans) wrongs.push(k);
+  var pickW = wrongs.length ? wrongs[Math.floor(Math.random() * wrongs.length)] : 0;
+  var idx = Math.random() < 0.5 ? [q.ans, pickW] : [pickW, q.ans];
   return { q: q.q, opts: idx.map(function (i) { return q.opts[i]; }), ans: idx.indexOf(q.ans), exp: q.exp, sec: q.sec, t: q.t, _redo: q._redo };
 }
 function stOrder(pool, chId) {
@@ -3190,19 +3190,19 @@ function stList(box, S) {
   var basicQ = basicChs.reduce(function (a, c) { return a + stAllQs(c).length; }, 0);
   var chs = curTab === 'basic' ? basicChs : mainChs;
 
-  var h = '<div class="row" style="gap:8px;margin-bottom:8px">' +
-    '<div class="card tap" id="wrongEntry" style="flex:1;margin:0"><div class="row spread"><div><b style="font-size:15px">📕 错题本</b><div class="muted" style="margin-top:2px">' + wSub + '</div></div><span style="color:var(--ink3)">›</span></div></div>' +
-    '<div class="card tap" id="stReportEntry" style="flex:0 0 auto;margin:0"><div class="row spread"><div><b style="font-size:15px">📊 报告</b><div class="muted" style="margin-top:2px">统计与薄弱</div></div></div></div>' +
+  var h = '<div class="st-top-grid">' +
+    '<div class="card tap st-top-card" id="wrongEntry"><div class="row spread"><div class="st-tc-txt"><b>📕 错题本</b><div class="muted">' + wSub + '</div></div><span class="har">›</span></div></div>' +
+    '<div class="card tap st-top-card st-top-sub" id="stReportEntry"><div class="row spread"><div class="st-tc-txt"><b>📊 报告</b><div class="muted">薄弱分析</div></div><span class="har">›</span></div></div>' +
     '</div>' +
-    '<div class="row" style="gap:8px;margin-bottom:10px">' +
-    '<button type="button" class="btn" id="stGoPrac" style="flex:1;font-size:13px;padding:8px 10px">🎯 起盘与规则过关（16类）</button>' +
-    '<button type="button" class="btn" id="stGoLab" style="flex:0 0 auto;font-size:13px;padding:8px 12px">🧭 起盘台</button>' +
+    '<div class="st-quick-row">' +
+    '<button type="button" class="btn st-qbtn" id="stGoPrac">🎯 规则过关（16类）</button>' +
+    '<button type="button" class="btn st-qbtn" id="stGoLab">🧭 实时起盘台</button>' +
     '</div>' +
     '<div class="st-tabs" role="tablist">' +
-    '<button type="button" data-sttab="main" class="' + (curTab === 'main' ? 'on' : '') + '">通解课程（' + mainChs.length + '课·' + mainQ + '题）</button>' +
-    '<button type="button" data-sttab="basic" class="' + (curTab === 'basic' ? 'on' : '') + '">初中级（' + basicChs.length + '课·' + basicQ + '题）</button>' +
+    '<button type="button" data-sttab="main" class="' + (curTab === 'main' ? 'on' : '') + '"><b>通解课程</b><small>' + mainChs.length + '课 · ' + mainQ + '题</small></button>' +
+    '<button type="button" data-sttab="basic" class="' + (curTab === 'basic' ? 'on' : '') + '"><b>初中级课程</b><small>' + basicChs.length + '课 · ' + basicQ + '题</small></button>' +
     '</div>' +
-    '<div class="muted" style="margin:0 2px 10px;font-size:13px">每章含章末题与课程细节题，点击按「未做→错题→最久未练」轮换出 15 题（答错本组自动回炉；未练满退出自动暂存进度），也可点「小节」专项练。</div>';
+    '<div class="st-note">每组智能轮换 20 题（未做→错题→最久未练），答错回炉，中途退出自动记住进度。</div>';
 
   var part = '';
   chs.forEach(function (c) {
@@ -3212,11 +3212,11 @@ function stList(box, S) {
     var best = res[c.id], acc = doneCnt ? Math.round(okCnt / doneCnt * 100) : null;
     var sess = stSessGet(stSessKey(c.id)), sDone = stSessDoneCnt(sess);
     var inProg = sess && sess.queue && sess.i < sess.queue.length && sDone > 0;
-    h += '<div class="card tap" data-st="' + esc(c.id) + '" style="margin:10px 0"><div class="row spread"><div style="flex:1"><b style="font-size:15px">' + esc(c.title) + '</b>' +
-      '<div class="muted" style="margin-top:3px;font-size:13px">已练 ' + doneCnt + '/' + all.length + ' 题' + (acc != null ? ' · 近期正确率 ' + acc + '%' : '') + (inProg ? ' · 上次练到 ' + sDone + '/' + sess.baseTotal + ' 题' : '') + '</div></div>' +
-      '<button class="btn" data-stsec="' + esc(c.id) + '" style="font-size:12px;padding:4px 9px;margin-right:6px">小节</button>' +
-      (inProg ? '<span class="st-pill">进行中 ' + sDone + '/' + sess.baseTotal + '</span>' : (best != null ? '<span class="st-pill' + (best >= 10 ? '' : ' g') + '">最好 ' + best + '</span>' : '<span style="color:var(--ink3)">›</span>')) +
-      '</div>' + (doneCnt ? '<div class="bar"><i style="width:' + Math.round(doneCnt / all.length * 100) + '%"></i></div>' : '') + '</div>';
+    h += '<div class="card tap st-ch-card" data-st="' + esc(c.id) + '"><div class="st-ch-row"><div class="st-ch-info"><b class="st-ch-ttl">' + esc(c.title) + '</b>' +
+      '<div class="st-ch-meta">已练 ' + doneCnt + '/' + all.length + ' 题' + (acc != null ? ' · 正确率 ' + acc + '%' : '') + (inProg ? ' · 续练 ' + sDone + '/' + sess.baseTotal : '') + '</div></div>' +
+      '<div class="st-ch-act"><button type="button" class="st-sec-btn" data-stsec="' + esc(c.id) + '">小节</button>' +
+      (inProg ? '<span class="st-pill">' + sDone + '/' + sess.baseTotal + '</span>' : (best != null ? '<span class="st-pill' + (best >= 10 ? '' : ' g') + '">最好 ' + best + '</span>' : '<span class="har">›</span>')) +
+      '</div></div>' + (doneCnt ? '<div class="bar"><i style="width:' + Math.round(doneCnt / all.length * 100) + '%"></i></div>' : '') + '</div>';
   });
   box.innerHTML = h;
   $$('[data-sttab]', box).forEach(function (b) {
@@ -3251,7 +3251,7 @@ function stSecPanel(box, S, chId) {
   var allIn = allSess && allSess.queue && allSess.i < allSess.queue.length && allDone > 0;
   box.innerHTML = '<div class="muted" style="margin:0 2px 8px">' + esc(ch.courseName + ' · ' + ch.title) + ' · 共 ' + all.length + ' 题（已练 ' + totalDone + ' 题）</div>' +
     '<div class="row" style="gap:8px;margin-bottom:10px">' +
-    '<button class="btn pri" id="secRot" style="flex:1">' + (rotIn ? '继续上次（' + rotDone + '/' + rotSess.baseTotal + ' 题）' : '智能轮换 15 题') + '</button>' +
+    '<button class="btn pri" id="secRot" style="flex:1">' + (rotIn ? '继续上次（' + rotDone + '/' + rotSess.baseTotal + ' 题）' : '智能轮换 20 题') + '</button>' +
     '<button class="btn" id="secAll" style="flex:1">' + (allIn ? '继续全刷（' + allDone + '/' + allSess.baseTotal + ' 题）' : '整章全刷（' + all.length + ' 题）') + '</button>' +
     '</div>' +
     secs.map(function (g, idx) {
@@ -3362,7 +3362,7 @@ function stWrongRun(box, S, opt) {
       wrongSessSave(sk, null);
       var left = stWrongList(S).length;
       box.innerHTML = '<div class="card" style="text-align:center"><div class="muted">错题本 · 第 ' + g + ' 组完成</div><div style="font-size:32px;font-weight:700;margin:10px 0">答对 ' + fixed + ' / ' + baseTotal + '</div><div class="muted">本组移出 ' + gone + ' 道 · 错题本还剩 ' + left + ' 道</div>' +
-        '<div class="row" style="gap:10px;margin-top:12px"><button class="btn pri" id="wAgain" style="flex:1">' + (left ? '下一组（优先15题）' : '返回') + '</button><button class="btn" id="wGroups" style="flex:1">错题分组</button></div>' +
+        '<div class="row" style="gap:10px;margin-top:12px"><button class="btn pri" id="wAgain" style="flex:1">' + (left ? '下一组（优先20题）' : '返回') + '</button><button class="btn" id="wGroups" style="flex:1">错题分组</button></div>' +
         '<button class="btn" id="wBack" style="width:100%;margin-top:8px">回章节练习</button></div>' +
         (done.length ? '<div id="stHistWrap">' + stHistHtml(done) + '</div>' : '');
       $('#wAgain', box).onclick = function () { if (left) stWrongRun(box, S, { wrong: true, g: 1, fresh: true }); else backToStList(box, S); };
@@ -3523,7 +3523,7 @@ function stRun(box, S, chId, inline, opt) {
       }
       return;
     }
-    var rawQ = queue[i], q = inline ? rawQ : stShuffleOpts(rawQ), answered = false;
+    var rawQ = queue[i], q = stShuffleOpts(rawQ), answered = false;
     var tag = rawQ._redo ? '<span class="st-pill" style="margin-right:6px">🔁 刚才错过 · 再练一次</span>' : '';
     var doneBase = Math.min(baseTotal, done.filter(function (d) { return !d.redo; }).length);
     var statusBar = inline

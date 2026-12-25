@@ -97,7 +97,7 @@ setTimeout(() => {
           // 暂存退出
           $('#stPause', $('#stBody')).click();
           setTimeout(() => {
-            ok($('#stBody').textContent.includes('续练 1/15'), '暂存退出后章节列表显示「续练 1/15」');
+            ok($('#stBody').textContent.includes('续练 1/20'), '暂存退出后章节列表显示「续练 1/20」');
 
             console.log('\n== 4. 错题本（手动保留/移出）与练习报告 ==');
             $('#wrongEntry', $('#stBody')).click();

@@ -2981,7 +2981,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
 
 
 /* ── 章节练习 / 章末内嵌题 / 错题本 / 练习报告（参考盲派八字） ── */
-var ST_GROUP_SIZE = 15;
+var ST_GROUP_SIZE = 20;
 var _stToastTimer = null;
 function stToast(msg) {
   var old = $('.st-toast'); if (old) old.remove();
@@ -3202,7 +3202,7 @@ function stList(box, S) {
     '<button type="button" data-sttab="main" class="' + (curTab === 'main' ? 'on' : '') + '"><b>通解课程</b><small>' + mainChs.length + '课 · ' + mainQ + '题</small></button>' +
     '<button type="button" data-sttab="basic" class="' + (curTab === 'basic' ? 'on' : '') + '"><b>初中级课程</b><small>' + basicChs.length + '课 · ' + basicQ + '题</small></button>' +
     '</div>' +
-    '<div class="st-note">每组智能轮换 15 题（未做→错题→最久未练），答错回炉，中途退出自动记住进度。</div>';
+    '<div class="st-note">每组智能轮换 20 题（未做→错题→最久未练），答错回炉，中途退出自动记住进度。</div>';
 
   var part = '';
   chs.forEach(function (c) {
@@ -3251,7 +3251,7 @@ function stSecPanel(box, S, chId) {
   var allIn = allSess && allSess.queue && allSess.i < allSess.queue.length && allDone > 0;
   box.innerHTML = '<div class="muted" style="margin:0 2px 8px">' + esc(ch.courseName + ' · ' + ch.title) + ' · 共 ' + all.length + ' 题（已练 ' + totalDone + ' 题）</div>' +
     '<div class="row" style="gap:8px;margin-bottom:10px">' +
-    '<button class="btn pri" id="secRot" style="flex:1">' + (rotIn ? '继续上次（' + rotDone + '/' + rotSess.baseTotal + ' 题）' : '智能轮换 15 题') + '</button>' +
+    '<button class="btn pri" id="secRot" style="flex:1">' + (rotIn ? '继续上次（' + rotDone + '/' + rotSess.baseTotal + ' 题）' : '智能轮换 20 题') + '</button>' +
     '<button class="btn" id="secAll" style="flex:1">' + (allIn ? '继续全刷（' + allDone + '/' + allSess.baseTotal + ' 题）' : '整章全刷（' + all.length + ' 题）') + '</button>' +
     '</div>' +
     secs.map(function (g, idx) {
@@ -3362,7 +3362,7 @@ function stWrongRun(box, S, opt) {
       wrongSessSave(sk, null);
       var left = stWrongList(S).length;
       box.innerHTML = '<div class="card" style="text-align:center"><div class="muted">错题本 · 第 ' + g + ' 组完成</div><div style="font-size:32px;font-weight:700;margin:10px 0">答对 ' + fixed + ' / ' + baseTotal + '</div><div class="muted">本组移出 ' + gone + ' 道 · 错题本还剩 ' + left + ' 道</div>' +
-        '<div class="row" style="gap:10px;margin-top:12px"><button class="btn pri" id="wAgain" style="flex:1">' + (left ? '下一组（优先15题）' : '返回') + '</button><button class="btn" id="wGroups" style="flex:1">错题分组</button></div>' +
+        '<div class="row" style="gap:10px;margin-top:12px"><button class="btn pri" id="wAgain" style="flex:1">' + (left ? '下一组（优先20题）' : '返回') + '</button><button class="btn" id="wGroups" style="flex:1">错题分组</button></div>' +
         '<button class="btn" id="wBack" style="width:100%;margin-top:8px">回章节练习</button></div>' +
         (done.length ? '<div id="stHistWrap">' + stHistHtml(done) + '</div>' : '');
       $('#wAgain', box).onclick = function () { if (left) stWrongRun(box, S, { wrong: true, g: 1, fresh: true }); else backToStList(box, S); };
