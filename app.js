@@ -3095,10 +3095,10 @@ function stBuildQIndex(S) {
   return idx;
 }
 function stShuffleOpts(q) {
-  var idx = [0, 1, 2, 3];
-  for (var j = idx.length - 1; j > 0; j--) {
-    var r = Math.floor(Math.random() * (j + 1)), t = idx[j]; idx[j] = idx[r]; idx[r] = t;
-  }
+  var wrongs = [];
+  for (var k = 0; k < q.opts.length; k++) if (k !== q.ans) wrongs.push(k);
+  var pickW = wrongs.length ? wrongs[Math.floor(Math.random() * wrongs.length)] : 0;
+  var idx = Math.random() < 0.5 ? [q.ans, pickW] : [pickW, q.ans];
   return { q: q.q, opts: idx.map(function (i) { return q.opts[i]; }), ans: idx.indexOf(q.ans), exp: q.exp, sec: q.sec, t: q.t, _redo: q._redo };
 }
 function stOrder(pool, chId) {
@@ -3523,7 +3523,7 @@ function stRun(box, S, chId, inline, opt) {
       }
       return;
     }
-    var rawQ = queue[i], q = inline ? rawQ : stShuffleOpts(rawQ), answered = false;
+    var rawQ = queue[i], q = stShuffleOpts(rawQ), answered = false;
     var tag = rawQ._redo ? '<span class="st-pill" style="margin-right:6px">🔁 刚才错过 · 再练一次</span>' : '';
     var doneBase = Math.min(baseTotal, done.filter(function (d) { return !d.redo; }).length);
     var statusBar = inline

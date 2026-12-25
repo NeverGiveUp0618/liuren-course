@@ -643,8 +643,9 @@
           }
         };
       } else {
-        msgEl.textContent = '点选正确答案（无论对错均可进入）';
-        shuf([q.ans].concat(q.wrong)).forEach(function (txt) {
+        msgEl.textContent = '极速 2 选 1（无论对错均可进入）';
+        var wPick = q.wrong[Math.floor(Math.random() * q.wrong.length)];
+        shuf([q.ans, wPick]).forEach(function (txt) {
           var b = document.createElement('button');
           b.type = 'button';
           b.className = 'entry-gate-option single-opt';

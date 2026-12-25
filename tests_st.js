@@ -54,7 +54,7 @@ ok($('#mStQ').textContent === String(totalQ), '首页章节练习入口显示动
 console.log('\n== 2. 课末内嵌章末练习（通解 + 初中级） ==');
 window.__go('lesson', 'L01');
 setTimeout(() => {
-  ok(!!$('#lessonBody #chSt .stopt'), '通解第1课末尾成功内嵌章末练习');
+  ok($$('#lessonBody #chSt .stopt').length === 2, '通解第1课末尾内嵌章末练习为极速 2 选 1');
   const firstOpt = $('#lessonBody #chSt .stopt');
   firstOpt.click();
   ok(!!$('#lessonBody #chSt #stGo'), '通解章末题作答后显示解析与手动「下一题」按钮');
@@ -79,7 +79,7 @@ setTimeout(() => {
         ok($$('#stBody [data-si]').length >= 3, 'L01 小节面板列出各小节');
         $('#secRot', $('#stBody')).click();
         setTimeout(() => {
-          ok($$('#stBody .stopt').length === 4, '进入 L01 智能轮换出 4 个选项');
+          ok($$('#stBody .stopt').length === 2, '进入 L01 智能轮换出 2 个选项（极速 2 选 1）');
           // 故意答错 1 题触发回炉与错题本
           const wrongBtn = $$('#stBody .stopt').find(b => b.dataset.k !== '999');
           // 连续答两题（先故意选错一题，再暂存退出）
@@ -105,6 +105,7 @@ setTimeout(() => {
               ok($$('#stBody [data-wg]').length >= 1, '错题本按组列出待巩固错题');
               $('[data-wg="1"]', $('#stBody')).click();
               setTimeout(() => {
+                ok($$('#stBody .stopt').length === 2, '错题本内也是极速 2 选 1（2 个选项）');
                 ok(!!$('#wSkip', $('#stBody')) && !!$('#wDrop', $('#stBody')), '错题本答前提供「先跳过 / 已掌握，移出」');
                 // 选对答案，验证不会自动移出，出现「留在错题本 / 移出错题本」
                 const wStem = $('#stBody .card b').textContent;
