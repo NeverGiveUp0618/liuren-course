@@ -600,6 +600,22 @@ function needTongjieSearch() {
   });
   return _tongjieSearchLoading;
 }
+var _triDrillLoading = null;
+function needTriDrill() {
+  if (window.LR_DRILL) return Promise.resolve(window.LR_DRILL);
+  if (_triDrillLoading) return _triDrillLoading;
+  _triDrillLoading = new Promise(function (res, rej) {
+    var el = document.createElement('script'), retried = false;
+    el.src = ASSET + 'data/data-tridrill.js?v=' + VER;
+    el.onload = function () { res(window.LR_DRILL); };
+    el.onerror = function () {
+      if (!retried && ASSET) { retried = true; el.src = 'data/data-tridrill.js?v=' + VER + '&fallback=1'; return; }
+      _triDrillLoading = null; rej(new Error('三阶特训题库加载失败'));
+    };
+    document.head.appendChild(el);
+  });
+  return _triDrillLoading;
+}
 var _stLoading = null;
 function needSt() {
   if (window.DATA_ST) return Promise.resolve(window.DATA_ST);
@@ -646,7 +662,7 @@ var TITLES = { home: '六壬神课', courses: '课程', course: '大六壬通解
                tjlist: '大六壬通解案例库', tongjie: '通解案例',
                gelist: '格局详解', ge: '格局',
                bflist: '毕法赋', bifa: '毕法', xflist: '象法速查', extra: '附篇', xarch: '附篇',
-               jinsuo: '金锁玉匙', practice: '做题练习', drill: '练习',
+               jinsuo: '金锁玉匙', practice: '做题练习', drill: '练习', tridrill: '三阶特训',
                st: '章节练习', streport: '章节练习报告' };
 var ROOTS = { home: 1, courses: 1, st: 1, qlist: 1, caselist: 1, ref: 1 };
 var pendingFind = null;
@@ -2981,7 +2997,7 @@ function addNarrationFollow(audio, box, body, item, itemKey, sourceNodes, htmlHa
 
 
 /* ── 章节练习 / 章末内嵌题 / 错题本 / 练习报告（参考盲派八字） ── */
-var ST_GROUP_SIZE = 15;
+var ST_GROUP_SIZE = 20;
 var _stToastTimer = null;
 function stToast(msg) {
   var old = $('.st-toast'); if (old) old.remove();
@@ -3095,10 +3111,10 @@ function stBuildQIndex(S) {
   return idx;
 }
 function stShuffleOpts(q) {
-  var idx = [0, 1, 2, 3];
-  for (var j = idx.length - 1; j > 0; j--) {
-    var r = Math.floor(Math.random() * (j + 1)), t = idx[j]; idx[j] = idx[r]; idx[r] = t;
-  }
+  var wrongs = [];
+  for (var k = 0; k < q.opts.length; k++) if (k !== q.ans) wrongs.push(k);
+  var pickW = wrongs.length ? wrongs[Math.floor(Math.random() * wrongs.length)] : 0;
+  var idx = Math.random() < 0.5 ? [q.ans, pickW] : [pickW, q.ans];
   return { q: q.q, opts: idx.map(function (i) { return q.opts[i]; }), ans: idx.indexOf(q.ans), exp: q.exp, sec: q.sec, t: q.t, _redo: q._redo };
 }
 function stOrder(pool, chId) {
@@ -3161,6 +3177,225 @@ function backToStList(box, S) {
     show('st', null);
   }
 }
+/* ── 六壬三阶特训：L1 正反对比 + L2 单项看盘 + L3 三步连断（顶部单行专题下拉框 + 极速 2 选 1） ── */
+function tdXunKong(g, z) {
+  var G = '甲乙丙丁戊己庚辛壬癸', Z = '子丑寅卯辰巳午未申酉戌亥';
+  var gi = G.indexOf(g), zi = Z.indexOf(z);
+  if (gi < 0 || zi < 0) return '';
+  var start = (zi - gi + 12) % 12;
+  return Z.charAt((start + 10) % 12) + Z.charAt((start + 11) % 12);
+}
+
+function tdPanHtml(it, hideChuan) {
+  var r = (window.LiurenEngine && LiurenEngine.qike) ? LiurenEngine.qike(it.gan + it.zhi, it.yj, it.zs) : null;
+  if (!r || !r.sk) return '<div class="td-pan">' + esc(it.gan + it.zhi + '日 · ' + it.yj + '将' + it.zs + '时') + '</div>';
+  var xk = tdXunKong(it.gan, it.zhi);
+  var isDay = '卯辰巳午未申'.indexOf(it.zs) >= 0;
+  // 四课按传统习惯从右到左排列：四课、三课、二课、一课
+  var ks = [
+    { lb: '四课', u: r.sk[3].shang, d: r.sk[3].xia },
+    { lb: '三课', u: r.sk[2].shang, d: r.sk[2].xia },
+    { lb: '二课', u: r.sk[1].shang, d: r.sk[1].xia },
+    { lb: '一课', u: r.sk[0].shang, d: r.sk[0].xia }
+  ];
+  var sikeHtml = '<div class="td-sike">' + ks.map(function (k) {
+    return '<div class="sk"><small>' + k.lb + '</small><b>' + esc(k.u) + '</b><b>' + esc(k.d) + '</b></div>';
+  }).join('') + '</div>';
+  var chLabels = ['初传', '中传', '末传'];
+  var chuanHtml = '<div class="td-chuan">' + (r.chuan || []).map(function (c, i) {
+    var val = hideChuan ? '？' : (c + (xk.indexOf(c) >= 0 ? ' (空)' : ''));
+    return '<div class="ch"><span class="muted">' + chLabels[i] + '</span><b>' + esc(val) + '</b></div>';
+  }).join('') + '</div>';
+  return '<div class="td-pan"><div class="td-pan-top"><span><b>' + esc(it.gan + it.zhi) + '日</b> · ' + esc(it.yj) + '将 ' + esc(it.zs) + '时（' + (isDay ? '昼占' : '夜占') + '）</span><span>' + (xk ? '旬空：<b>' + xk + '</b>' : '') + '</span></div>' +
+    '<div class="td-pan-grid">' + sikeHtml + chuanHtml + '</div></div>';
+}
+
+RENDER.tridrill = function (arg) {
+  var st = (arg && typeof arg === 'object') ? arg : { mode: arg || 'contrast' };
+  var mode = (st.mode === 'micro' || st.mode === 'chain') ? st.mode : 'contrast';
+  var isMicro = mode === 'micro', isChain = mode === 'chain';
+  $('#ttl').textContent = isChain ? 'L3 三步连断' : (isMicro ? 'L2 单项看盘' : 'L1 正反对比');
+  var box = $('#tridrillBody');
+  box.innerHTML = '<div class="muted center" style="padding:24px 0">载入三阶特训…</div>';
+
+  needTriDrill().then(function (D) {
+    var all = (D && D[mode]) || [];
+    var cats = [];
+    all.forEach(function (x) { if (x.cat && cats.indexOf(x.cat) < 0) cats.push(x.cat); });
+    var activeCat = st.cat || '全部', wrongOnly = false;
+    var KEY = 'liuren_course_drill';
+    function getStat() { return load(KEY, {}); }
+    function saveStat(m) { save(KEY, m); }
+
+    function pickList(catName, onlyWrong) {
+      var sm = getStat();
+      var pool = all.filter(function (x) {
+        if (catName && catName !== '全部' && x.cat !== catName) return false;
+        if (onlyWrong && !(sm[x.id] && sm[x.id].wrong)) return false;
+        return true;
+      });
+      pool.sort(function (a, b) {
+        var sa = sm[a.id] || {}, sb = sm[b.id] || {};
+        var wa = sa.wrong ? 1 : 0, wb = sb.wrong ? 1 : 0;
+        if (wa !== wb) return wb - wa;
+        if (wa && (sb.bad || 0) !== (sa.bad || 0)) return (sb.bad || 0) - (sa.bad || 0);
+        var ua = ((sa.ok || 0) + (sa.bad || 0)) === 0 ? 1 : 0;
+        var ub = ((sb.ok || 0) + (sb.bad || 0)) === 0 ? 1 : 0;
+        if (ua !== ub) return ub - ua;
+        return (sa.last || 0) - (sb.last || 0);
+      });
+      var limit = isChain ? ((catName === '全部' && !onlyWrong) ? 5 : pool.length)
+        : ((catName === '全部' && !onlyWrong) ? 12 : pool.length);
+      return pool.slice(0, limit);
+    }
+
+    var queue = pickList(activeCat, wrongOnly);
+    var idx = 0, roundOk = 0, roundWrongIds = [], stepIdx = 0, stepRes = [], streak = 0;
+
+    function renderBar() {
+      var sm = getStat();
+      var wrongN = all.filter(function (x) { return sm[x.id] && sm[x.id].wrong; }).length;
+      var opts = ['<option value="全部"' + (!wrongOnly && activeCat === '全部' ? ' selected' : '') + '>专题：全部 (' + all.length + ')</option>']
+        .concat(cats.map(function (c) {
+          var n = all.filter(function (x) { return x.cat === c; }).length;
+          return '<option value="' + esc(c) + '"' + (!wrongOnly && activeCat === c ? ' selected' : '') + '>' + esc(c) + ' (' + n + ')</option>';
+        }));
+      var wBtn = wrongN ? '<button type="button" class="btn" id="tdWrongBtn" style="white-space:nowrap;padding:6px 10px;font-size:13px">' + (wrongOnly ? '✓ ' : '') + (isChain ? '错课 ' : '错题 ') + wrongN + '</button>' : '';
+      return '<div class="td-bar"><select class="td-sel" id="tdCatSel" aria-label="切换专题">' + opts.join('') + '</select>' + wBtn + '</div>';
+    }
+
+    function bindBar() {
+      var sel = $('#tdCatSel', box);
+      if (sel) sel.onchange = function () {
+        activeCat = sel.value || '全部'; wrongOnly = false;
+        queue = pickList(activeCat, false); idx = 0; roundOk = 0; roundWrongIds = []; stepIdx = 0; stepRes = [];
+        draw();
+      };
+      var wb = $('#tdWrongBtn', box);
+      if (wb) wb.onclick = function () {
+        wrongOnly = !wrongOnly;
+        queue = pickList(wrongOnly ? '全部' : activeCat, wrongOnly); idx = 0; roundOk = 0; roundWrongIds = []; stepIdx = 0; stepRes = [];
+        draw();
+      };
+    }
+
+    function drawChain() {
+      var it = queue[idx], steps = it.steps || [], curStep = steps[stepIdx];
+      var flip = Math.random() < 0.5;
+      var opts = flip ? [{ t: curStep.w, ok: false }, { t: curStep.a, ok: true }] : [{ t: curStep.a, ok: true }, { t: curStep.w, ok: false }];
+      var barHtml = '<div class="td-steps">' + steps.map(function (s, si) {
+        var cls = si < stepIdx ? (stepRes[si] ? ' ok' : ' bad') : (si === stepIdx ? ' now' : '');
+        var mk = si < stepIdx ? (stepRes[si] ? '✓ ' : '✗ ') : '';
+        return '<div class="td-step' + cls + '">' + mk + esc(s.label) + '</div>';
+      }).join('') + '</div>';
+
+      var hideCh = stepIdx === 0 && /发用|初传|三传/.test(curStep.q || '');
+      box.innerHTML = renderBar() + '<div class="td-prog"><i style="width:' + Math.round(((idx + stepIdx / 3) / queue.length) * 100) + '%"></i></div><div class="card">' +
+        '<div class="row spread" style="margin-bottom:6px"><span class="muted">第 ' + (idx + 1) + ' / ' + queue.length + ' 课' + (streak >= 2 ? ' · 🔥连对' + streak : '') + '</span><span class="muted">' + esc(curStep.label) + '</span></div>' +
+        '<div id="tdPanWrap">' + tdPanHtml(it, hideCh) + '</div>' + barHtml +
+        '<div class="td-focus">' + esc(curStep.focus) + '</div>' +
+        '<div class="td-q">' + esc(curStep.q) + '</div>' +
+        '<div class="td-opts">' + opts.map(function (o, i) {
+          return '<button type="button" class="td-opt" data-di="' + i + '">' + (i === 0 ? 'A. ' : 'B. ') + esc(o.t) + '</button>';
+        }).join('') + '</div><div id="tdExp" hidden></div></div>';
+      bindBar();
+
+      var answered = false;
+      $$('.td-opt', box).forEach(function (btn) {
+        btn.onclick = function () {
+          if (answered) return; answered = true;
+          var pick = opts[+btn.dataset.di];
+          stepRes[stepIdx] = !!pick.ok;
+          streak = pick.ok ? streak + 1 : 0;
+          if (hideCh) { var pw = $('#tdPanWrap', box); if (pw) pw.innerHTML = tdPanHtml(it, false); }
+          btn.classList.add(pick.ok ? 'ok' : 'bad');
+          if (!pick.ok) $$('.td-opt', box).forEach(function (b2) { if (opts[+b2.dataset.di].ok) b2.classList.add('ok'); });
+          var isLast = stepIdx + 1 >= steps.length, sumHtml = '';
+          if (isLast) {
+            var got = stepRes.filter(Boolean).length, allOk = got === steps.length;
+            if (allOk) roundOk++; else if (roundWrongIds.indexOf(it.id) < 0) roundWrongIds.push(it.id);
+            var sm = getStat(), rec = sm[it.id] || { ok: 0, bad: 0, last: 0, wrong: 0 };
+            rec.last = Date.now();
+            if (allOk) { rec.ok = (rec.ok || 0) + 1; rec.wrong = 0; } else { rec.bad = (rec.bad || 0) + 1; rec.wrong = 1; }
+            sm[it.id] = rec; saveStat(sm);
+            sumHtml = '<div class="td-sum"><b>本课 3 步得分：' + got + ' / 3</b><div style="margin-top:4px">' + esc(it.summary || '') + '</div></div>';
+          }
+          var exp = $('#tdExp', box); exp.hidden = false; exp.className = 'td-exp';
+          exp.innerHTML = '<div><b>' + (pick.ok ? '✅ 这一步判对了' : '❌ 这一步差一点') + '</b></div>' +
+            '<div style="margin-top:4px">' + esc(curStep.e) + '</div>' + sumHtml +
+            '<div class="td-acts"><button type="button" class="btn pri" id="tdNext">' + (!isLast ? '进入第 ' + (stepIdx + 2) + ' 步 ›' : (idx + 1 < queue.length ? '下一课 ›' : '看本组成绩 ›')) + '</button></div>';
+          $('#tdNext', box).onclick = function () {
+            if (!isLast) { stepIdx++; drawChain(); } else { idx++; stepIdx = 0; stepRes = []; draw(); }
+          };
+        };
+      });
+    }
+
+    function draw() {
+      if (!queue.length) {
+        box.innerHTML = renderBar() + '<div class="card"><div class="muted center" style="padding:20px 0">' + (wrongOnly ? '🎉 当前没有待巩固错题啦！切回「全部」继续。' : '暂无题目') + '</div></div>';
+        bindBar(); return;
+      }
+      if (idx >= queue.length) {
+        var acc = Math.round(roundOk * 100 / queue.length);
+        var nextM = isChain ? 'contrast' : (isMicro ? 'chain' : 'micro');
+        var nextT = isChain ? '⚡ L1 正反对比' : (isMicro ? '🔗 L3 三步连断' : '🎯 L2 单项看盘');
+        box.innerHTML = renderBar() + '<div class="card"><h3 style="margin:0 0 8px">' + (acc >= 75 ? '🎉 ' : '💪 ') + '本组完成：' + roundOk + ' / ' + queue.length + '（' + acc + '%）</h3>' +
+          '<div class="td-acts"><button type="button" class="btn pri" id="tdAgain">再来一组</button>' +
+          (roundWrongIds.length ? '<button type="button" class="btn" id="tdRedo">专练错项（' + roundWrongIds.length + '）</button>' : '') +
+          '<button type="button" class="btn" id="tdSwitch">切到 ' + nextT + '</button></div></div>';
+        bindBar();
+        $('#tdAgain', box).onclick = function () { queue = pickList(activeCat, wrongOnly); idx = 0; roundOk = 0; roundWrongIds = []; stepIdx = 0; stepRes = []; draw(); };
+        var r = $('#tdRedo', box); if (r) r.onclick = function () { queue = all.filter(function (x) { return roundWrongIds.indexOf(x.id) >= 0; }); idx = 0; roundOk = 0; roundWrongIds = []; stepIdx = 0; stepRes = []; draw(); };
+        $('#tdSwitch', box).onclick = function () { show('tridrill', { mode: nextM }); };
+        return;
+      }
+      if (isChain) { drawChain(); return; }
+
+      var it = queue[idx], flip = Math.random() < 0.5;
+      var hideCh = isMicro && /发用|初传|取.*传/.test(it.q || '');
+      var opts = flip ? [{ t: it.w, ok: false }, { t: it.a, ok: true }] : [{ t: it.a, ok: true }, { t: it.w, ok: false }];
+      box.innerHTML = renderBar() + '<div class="td-prog"><i style="width:' + Math.round((idx / queue.length) * 100) + '%"></i></div><div class="card">' +
+        '<div class="row spread" style="margin-bottom:6px"><span class="muted">' + esc(it.cat) + (streak >= 2 ? ' · 🔥连对' + streak : '') + '</span><span class="muted">第 ' + (idx + 1) + ' / ' + queue.length + ' 题 · 极速 2 选 1</span></div>' +
+        (isMicro ? '<div id="tdPanWrap">' + tdPanHtml(it, hideCh) + '</div><div class="td-focus">' + esc(it.focus) + '</div>' : '') +
+        '<div class="td-q">' + esc(it.q) + '</div>' +
+        '<div class="td-opts">' + opts.map(function (o, i) {
+          return '<button type="button" class="td-opt" data-di="' + i + '">' + (i === 0 ? 'A. ' : 'B. ') + esc(o.t) + '</button>';
+        }).join('') + '</div><div id="tdExp" hidden></div></div>';
+      bindBar();
+
+      var answered = false;
+      $$('.td-opt', box).forEach(function (btn) {
+        btn.onclick = function () {
+          if (answered) return; answered = true;
+          var pick = opts[+btn.dataset.di];
+          var sm = getStat(), rec = sm[it.id] || { ok: 0, bad: 0, last: 0, wrong: 0 };
+          rec.last = Date.now();
+          if (pick.ok) { roundOk++; streak++; rec.ok = (rec.ok || 0) + 1; rec.wrong = 0; btn.classList.add('ok'); }
+          else {
+            streak = 0;
+            if (roundWrongIds.indexOf(it.id) < 0) roundWrongIds.push(it.id);
+            rec.bad = (rec.bad || 0) + 1; rec.wrong = 1; btn.classList.add('bad');
+            $$('.td-opt', box).forEach(function (b2) { if (opts[+b2.dataset.di].ok) b2.classList.add('ok'); });
+          }
+          if (hideCh) { var pw = $('#tdPanWrap', box); if (pw) pw.innerHTML = tdPanHtml(it, false); }
+          sm[it.id] = rec; saveStat(sm);
+          var exp = $('#tdExp', box); exp.hidden = false; exp.className = 'td-exp';
+          exp.innerHTML = (it.pair ? '<div class="td-pair">' + esc(it.pair) + '</div>' : '') +
+            '<div><b>' + (pick.ok ? '✅ 判对了！' : '❌ 差一点，记下这条对比：') + '</b></div>' +
+            '<div style="margin-top:4px">' + esc(it.e) + '</div>' +
+            '<div class="td-acts"><button type="button" class="btn pri" id="tdNext">' + (idx + 1 < queue.length ? '下一题 ›' : '看本组成绩 ›') + '</button></div>';
+          $('#tdNext', box).onclick = function () { idx++; draw(); };
+        };
+      });
+    }
+
+    draw();
+  }).catch(function () {
+    box.innerHTML = '<div class="muted center" style="padding:24px 0">三阶特训加载失败，请稍后重试。</div>';
+  });
+};
+
 RENDER.st = function (id) {
   var box = $('#stBody');
   box.innerHTML = '<div class="muted center" style="padding:24px 0">载入章节题库…</div>';
@@ -3190,7 +3425,27 @@ function stList(box, S) {
   var basicQ = basicChs.reduce(function (a, c) { return a + stAllQs(c).length; }, 0);
   var chs = curTab === 'basic' ? basicChs : mainChs;
 
-  var h = '<div class="st-top-grid">' +
+  var tdStat = load('liuren_course_drill', {});
+  function tdSum(prefix, total, fallback) {
+    var done = 0, wrong = 0, okN = 0, allN = 0;
+    for (var k in tdStat) {
+      if (k.indexOf(prefix) !== 0) continue;
+      var s = tdStat[k] || {};
+      if ((s.ok || 0) + (s.bad || 0) > 0) done++;
+      if (s.wrong) wrong++;
+      okN += (s.ok || 0); allN += (s.ok || 0) + (s.bad || 0);
+    }
+    if (!done) return fallback;
+    var acc = allN ? Math.round(okN * 100 / allN) + '%' : '';
+    return '已练 ' + done + '/' + total + (acc ? ' · ' + acc : '') + (wrong ? ' · 错 ' + wrong : '');
+  }
+
+  var h = '<div class="td-grid3">' +
+    '<div class="card tap td-entry" id="tdContrast"><b>⚡ L1 正反对比</b><div class="muted">' + tdSum('lr_ct_', 120, '120 组易混核心 · 2选1') + '</div></div>' +
+    '<div class="card tap td-entry" id="tdMicro"><b>🎯 L2 单项看盘</b><div class="muted">' + tdSum('lr_mc_', 64, '64 个真盘 · 单步练') + '</div></div>' +
+    '<div class="card tap td-entry" id="tdChain"><b>🔗 L3 三步连断</b><div class="muted">' + tdSum('lr_ch_', 24, '24 个真课 · 3步串线') + '</div></div>' +
+    '</div>' +
+    '<div class="st-top-grid">' +
     '<div class="card tap st-top-card" id="wrongEntry"><div class="row spread"><div class="st-tc-txt"><b>📕 错题本</b><div class="muted">' + wSub + '</div></div><span class="har">›</span></div></div>' +
     '<div class="card tap st-top-card st-top-sub" id="stReportEntry"><div class="row spread"><div class="st-tc-txt"><b>📊 报告</b><div class="muted">薄弱分析</div></div><span class="har">›</span></div></div>' +
     '</div>' +
@@ -3202,7 +3457,7 @@ function stList(box, S) {
     '<button type="button" data-sttab="main" class="' + (curTab === 'main' ? 'on' : '') + '"><b>通解课程</b><small>' + mainChs.length + '课 · ' + mainQ + '题</small></button>' +
     '<button type="button" data-sttab="basic" class="' + (curTab === 'basic' ? 'on' : '') + '"><b>初中级课程</b><small>' + basicChs.length + '课 · ' + basicQ + '题</small></button>' +
     '</div>' +
-    '<div class="st-note">每组智能轮换 15 题（未做→错题→最久未练），答错回炉，中途退出自动记住进度。</div>';
+    '<div class="st-note">每组智能轮换 20 题（未做→错题→最久未练），答错回炉，中途退出自动记住进度。</div>';
 
   var part = '';
   chs.forEach(function (c) {
@@ -3227,6 +3482,9 @@ function stList(box, S) {
     b.onclick = function (e) { e.stopPropagation(); show('st', { id: b.dataset.stsec, panel: true }); };
   });
   $('#wrongEntry', box).onclick = function () { show('st', 'wrong'); };
+  var tc = $('#tdContrast', box); if (tc) tc.onclick = function () { show('tridrill', { mode: 'contrast' }); };
+  var tm = $('#tdMicro', box); if (tm) tm.onclick = function () { show('tridrill', { mode: 'micro' }); };
+  var tch = $('#tdChain', box); if (tch) tch.onclick = function () { show('tridrill', { mode: 'chain' }); };
   $('#stReportEntry', box).onclick = function () { show('streport', null); };
   var gp = $('#stGoPrac', box); if (gp) gp.onclick = function () { show('practice', null); };
   var gl = $('#stGoLab', box); if (gl) gl.onclick = function () { show('lab', null); };
@@ -3251,7 +3509,7 @@ function stSecPanel(box, S, chId) {
   var allIn = allSess && allSess.queue && allSess.i < allSess.queue.length && allDone > 0;
   box.innerHTML = '<div class="muted" style="margin:0 2px 8px">' + esc(ch.courseName + ' · ' + ch.title) + ' · 共 ' + all.length + ' 题（已练 ' + totalDone + ' 题）</div>' +
     '<div class="row" style="gap:8px;margin-bottom:10px">' +
-    '<button class="btn pri" id="secRot" style="flex:1">' + (rotIn ? '继续上次（' + rotDone + '/' + rotSess.baseTotal + ' 题）' : '智能轮换 15 题') + '</button>' +
+    '<button class="btn pri" id="secRot" style="flex:1">' + (rotIn ? '继续上次（' + rotDone + '/' + rotSess.baseTotal + ' 题）' : '智能轮换 20 题') + '</button>' +
     '<button class="btn" id="secAll" style="flex:1">' + (allIn ? '继续全刷（' + allDone + '/' + allSess.baseTotal + ' 题）' : '整章全刷（' + all.length + ' 题）') + '</button>' +
     '</div>' +
     secs.map(function (g, idx) {
@@ -3362,7 +3620,7 @@ function stWrongRun(box, S, opt) {
       wrongSessSave(sk, null);
       var left = stWrongList(S).length;
       box.innerHTML = '<div class="card" style="text-align:center"><div class="muted">错题本 · 第 ' + g + ' 组完成</div><div style="font-size:32px;font-weight:700;margin:10px 0">答对 ' + fixed + ' / ' + baseTotal + '</div><div class="muted">本组移出 ' + gone + ' 道 · 错题本还剩 ' + left + ' 道</div>' +
-        '<div class="row" style="gap:10px;margin-top:12px"><button class="btn pri" id="wAgain" style="flex:1">' + (left ? '下一组（优先15题）' : '返回') + '</button><button class="btn" id="wGroups" style="flex:1">错题分组</button></div>' +
+        '<div class="row" style="gap:10px;margin-top:12px"><button class="btn pri" id="wAgain" style="flex:1">' + (left ? '下一组（优先20题）' : '返回') + '</button><button class="btn" id="wGroups" style="flex:1">错题分组</button></div>' +
         '<button class="btn" id="wBack" style="width:100%;margin-top:8px">回章节练习</button></div>' +
         (done.length ? '<div id="stHistWrap">' + stHistHtml(done) + '</div>' : '');
       $('#wAgain', box).onclick = function () { if (left) stWrongRun(box, S, { wrong: true, g: 1, fresh: true }); else backToStList(box, S); };
@@ -3523,7 +3781,7 @@ function stRun(box, S, chId, inline, opt) {
       }
       return;
     }
-    var rawQ = queue[i], q = inline ? rawQ : stShuffleOpts(rawQ), answered = false;
+    var rawQ = queue[i], q = stShuffleOpts(rawQ), answered = false;
     var tag = rawQ._redo ? '<span class="st-pill" style="margin-right:6px">🔁 刚才错过 · 再练一次</span>' : '';
     var doneBase = Math.min(baseTotal, done.filter(function (d) { return !d.redo; }).length);
     var statusBar = inline

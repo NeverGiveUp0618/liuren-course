@@ -3178,9 +3178,19 @@ function backToStList(box, S) {
   }
 }
 /* ── 六壬三阶特训：L1 正反对比 + L2 单项看盘 + L3 三步连断（顶部单行专题下拉框 + 极速 2 选 1） ── */
-function tdPanHtml(it) {
+function tdXunKong(g, z) {
+  var G = '甲乙丙丁戊己庚辛壬癸', Z = '子丑寅卯辰巳午未申酉戌亥';
+  var gi = G.indexOf(g), zi = Z.indexOf(z);
+  if (gi < 0 || zi < 0) return '';
+  var start = (zi - gi + 12) % 12;
+  return Z.charAt((start + 10) % 12) + Z.charAt((start + 11) % 12);
+}
+
+function tdPanHtml(it, hideChuan) {
   var r = (window.LiurenEngine && LiurenEngine.qike) ? LiurenEngine.qike(it.gan + it.zhi, it.yj, it.zs) : null;
   if (!r || !r.sk) return '<div class="td-pan">' + esc(it.gan + it.zhi + '日 · ' + it.yj + '将' + it.zs + '时') + '</div>';
+  var xk = tdXunKong(it.gan, it.zhi);
+  var isDay = '卯辰巳午未申'.indexOf(it.zs) >= 0;
   // 四课按传统习惯从右到左排列：四课、三课、二课、一课
   var ks = [
     { lb: '四课', u: r.sk[3].shang, d: r.sk[3].xia },
@@ -3193,9 +3203,10 @@ function tdPanHtml(it) {
   }).join('') + '</div>';
   var chLabels = ['初传', '中传', '末传'];
   var chuanHtml = '<div class="td-chuan">' + (r.chuan || []).map(function (c, i) {
-    return '<div class="ch"><span class="muted">' + chLabels[i] + '</span><b>' + esc(c) + '</b></div>';
+    var val = hideChuan ? '？' : (c + (xk.indexOf(c) >= 0 ? ' (空)' : ''));
+    return '<div class="ch"><span class="muted">' + chLabels[i] + '</span><b>' + esc(val) + '</b></div>';
   }).join('') + '</div>';
-  return '<div class="td-pan"><div class="td-pan-top"><span><b>' + esc(it.gan + it.zhi) + '日</b> · ' + esc(it.yj) + '将 ' + esc(it.zs) + '时</span><span>' + esc(it.cat || '') + '</span></div>' +
+  return '<div class="td-pan"><div class="td-pan-top"><span><b>' + esc(it.gan + it.zhi) + '日</b> · ' + esc(it.yj) + '将 ' + esc(it.zs) + '时（' + (isDay ? '昼占' : '夜占') + '）</span><span>' + (xk ? '旬空：<b>' + xk + '</b>' : '') + '</span></div>' +
     '<div class="td-pan-grid">' + sikeHtml + chuanHtml + '</div></div>';
 }
 
@@ -3239,7 +3250,7 @@ RENDER.tridrill = function (arg) {
     }
 
     var queue = pickList(activeCat, wrongOnly);
-    var idx = 0, roundOk = 0, roundWrongIds = [], stepIdx = 0, stepRes = [];
+    var idx = 0, roundOk = 0, roundWrongIds = [], stepIdx = 0, stepRes = [], streak = 0;
 
     function renderBar() {
       var sm = getStat();
@@ -3278,9 +3289,10 @@ RENDER.tridrill = function (arg) {
         return '<div class="td-step' + cls + '">' + mk + esc(s.label) + '</div>';
       }).join('') + '</div>';
 
-      box.innerHTML = renderBar() + '<div class="card">' +
-        '<div class="row spread" style="margin-bottom:6px"><span class="muted">第 ' + (idx + 1) + ' / ' + queue.length + ' 课</span><span class="muted">' + esc(curStep.label) + '</span></div>' +
-        tdPanHtml(it) + barHtml +
+      var hideCh = stepIdx === 0 && /发用|初传|三传/.test(curStep.q || '');
+      box.innerHTML = renderBar() + '<div class="td-prog"><i style="width:' + Math.round(((idx + stepIdx / 3) / queue.length) * 100) + '%"></i></div><div class="card">' +
+        '<div class="row spread" style="margin-bottom:6px"><span class="muted">第 ' + (idx + 1) + ' / ' + queue.length + ' 课' + (streak >= 2 ? ' · 🔥连对' + streak : '') + '</span><span class="muted">' + esc(curStep.label) + '</span></div>' +
+        '<div id="tdPanWrap">' + tdPanHtml(it, hideCh) + '</div>' + barHtml +
         '<div class="td-focus">' + esc(curStep.focus) + '</div>' +
         '<div class="td-q">' + esc(curStep.q) + '</div>' +
         '<div class="td-opts">' + opts.map(function (o, i) {
@@ -3294,6 +3306,8 @@ RENDER.tridrill = function (arg) {
           if (answered) return; answered = true;
           var pick = opts[+btn.dataset.di];
           stepRes[stepIdx] = !!pick.ok;
+          streak = pick.ok ? streak + 1 : 0;
+          if (hideCh) { var pw = $('#tdPanWrap', box); if (pw) pw.innerHTML = tdPanHtml(it, false); }
           btn.classList.add(pick.ok ? 'ok' : 'bad');
           if (!pick.ok) $$('.td-opt', box).forEach(function (b2) { if (opts[+b2.dataset.di].ok) b2.classList.add('ok'); });
           var isLast = stepIdx + 1 >= steps.length, sumHtml = '';
@@ -3339,10 +3353,11 @@ RENDER.tridrill = function (arg) {
       if (isChain) { drawChain(); return; }
 
       var it = queue[idx], flip = Math.random() < 0.5;
+      var hideCh = isMicro && /发用|初传|取.*传/.test(it.q || '');
       var opts = flip ? [{ t: it.w, ok: false }, { t: it.a, ok: true }] : [{ t: it.a, ok: true }, { t: it.w, ok: false }];
-      box.innerHTML = renderBar() + '<div class="card">' +
-        '<div class="row spread" style="margin-bottom:6px"><span class="muted">' + esc(it.cat) + '</span><span class="muted">第 ' + (idx + 1) + ' / ' + queue.length + ' 题 · 极速 2 选 1</span></div>' +
-        (isMicro ? tdPanHtml(it) + '<div class="td-focus">' + esc(it.focus) + '</div>' : '') +
+      box.innerHTML = renderBar() + '<div class="td-prog"><i style="width:' + Math.round((idx / queue.length) * 100) + '%"></i></div><div class="card">' +
+        '<div class="row spread" style="margin-bottom:6px"><span class="muted">' + esc(it.cat) + (streak >= 2 ? ' · 🔥连对' + streak : '') + '</span><span class="muted">第 ' + (idx + 1) + ' / ' + queue.length + ' 题 · 极速 2 选 1</span></div>' +
+        (isMicro ? '<div id="tdPanWrap">' + tdPanHtml(it, hideCh) + '</div><div class="td-focus">' + esc(it.focus) + '</div>' : '') +
         '<div class="td-q">' + esc(it.q) + '</div>' +
         '<div class="td-opts">' + opts.map(function (o, i) {
           return '<button type="button" class="td-opt" data-di="' + i + '">' + (i === 0 ? 'A. ' : 'B. ') + esc(o.t) + '</button>';
@@ -3356,12 +3371,14 @@ RENDER.tridrill = function (arg) {
           var pick = opts[+btn.dataset.di];
           var sm = getStat(), rec = sm[it.id] || { ok: 0, bad: 0, last: 0, wrong: 0 };
           rec.last = Date.now();
-          if (pick.ok) { roundOk++; rec.ok = (rec.ok || 0) + 1; rec.wrong = 0; btn.classList.add('ok'); }
+          if (pick.ok) { roundOk++; streak++; rec.ok = (rec.ok || 0) + 1; rec.wrong = 0; btn.classList.add('ok'); }
           else {
+            streak = 0;
             if (roundWrongIds.indexOf(it.id) < 0) roundWrongIds.push(it.id);
             rec.bad = (rec.bad || 0) + 1; rec.wrong = 1; btn.classList.add('bad');
             $$('.td-opt', box).forEach(function (b2) { if (opts[+b2.dataset.di].ok) b2.classList.add('ok'); });
           }
+          if (hideCh) { var pw = $('#tdPanWrap', box); if (pw) pw.innerHTML = tdPanHtml(it, false); }
           sm[it.id] = rec; saveStat(sm);
           var exp = $('#tdExp', box); exp.hidden = false; exp.className = 'td-exp';
           exp.innerHTML = (it.pair ? '<div class="td-pair">' + esc(it.pair) + '</div>' : '') +

@@ -1411,3 +1411,7 @@ body.entry-locked{overflow:hidden}
 .td-step.bad{border-color:#c94a4a;color:#c94a4a}
 .td-sum{margin-top:10px;padding:10px 12px;border-radius:10px;border-left:3px solid var(--acc,#9e3b33);background:var(--acc-bg,rgba(158,59,51,.09));font-size:13.5px;line-height:1.65}
 @media (max-width:480px){.td-grid3{grid-template-columns:1fr}.td-pan-grid{grid-template-columns:1fr}}
+
+.td-prog{height:3px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:10px}
+.td-prog i{display:block;height:100%;background:var(--acc,#9e3b33);transition:width .25s ease}
+.td-acts .btn.pri{flex:1;text-align:center}
